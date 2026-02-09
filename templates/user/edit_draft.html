@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}ادامه درفت - {{ draft.draft_name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-[1400px] mx-auto mt-6 px-4 sm:px-6 lg:px-8 pb-24">
+  <!-- Header -->
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 border-b border-slate-300/60 pb-6">
+    <div class="flex items-center gap-5">
+      <a href="{{ url_for('archive.my_drafts') }}"
+         class="w-12 h-12 rounded-2xl bg-white/90 border border-slate-300/70 flex items-center justify-center text-slate-600 hover:text-indigo-700 hover:border-indigo-200 hover:shadow-md transition-all">
+        <i class="fa-solid fa-arrow-right"></i>
+      </a>
+      <div>
+        <h1 class="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
+          ادامه درفت <span class="text-indigo-800">{{ draft.draft_name }}</span>
+        </h1>
+        <p class="text-sm text-slate-600 font-medium mt-1">
+          {{ bom_json | length }} مورد در این درفت | سربار: {{ "{:.1f}".format(draft.overhead_percent or 0) }}%
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="surface p-6 rounded-2xl space-y-6">
+    <!-- Draft Info -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div>
+        <p class="text-[11px] font-bold text-slate-600 uppercase">نام درفت</p>
+        <p class="text-lg font-black text-slate-900 mt-1">{{ draft.draft_name }}</p>
+      </div>
+      <div>
+        <p class="text-[11px] font-bold text-slate-600 uppercase">توضیح</p>
+        <p class="text-sm text-slate-700 mt-1">{{ draft.draft_desc or '—' }}</p>
+      </div>
+      <div>
+        <p class="text-[11px] font-bold text-slate-600 uppercase">تاریخ آخرین تغییر</p>
+        <p class="text-sm text-slate-700 font-mono mt-1">
+          {{ draft.updated_at.strftime('%Y-%m-%d %H:%M:%S') if draft.updated_at else draft.created_at.strftime('%Y-%m-%d %H:%M:%S') if draft.created_at else '—' }}
+        </p>
+      </div>
+    </div>
+
+    <!-- BOM Preview -->
+    <div>
+      <h2 class="text-sm font-black text-slate-900 mb-3">پیش‌نمایش اقلام</h2>
+      
+      {% if bom_json %}
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs">
+            <thead class="bg-slate-100 border-b border-slate-300/70">
+              <tr>
+                <th class="px-3 py-2 text-right font-bold text-slate-700">نام / نوع</th>
+                <th class="px-3 py-2 text-right font-bold text-slate-700">کد</th>
+                <th class="px-3 py-2 text-center font-bold text-slate-700">تعداد</th>
+                <th class="px-3 py-2 text-right font-bold text-slate-700">قیمت واحد</th>
+                <th class="px-3 py-2 text-right font-bold text-slate-700">جمع</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for line in bom_json %}
+                <tr class="border-b border-slate-200/70 hover:bg-slate-50/50">
+                  <td class="px-3 py-2 text-slate-900 font-medium">
+                    {{ line.item_name or line.title or '—' }}
+                    <div class="text-[10px] text-slate-600">{{ line.line_kind or 'unknown' }}</div>
+                  </td>
+                  <td class="px-3 py-2 text-slate-600 font-mono">{{ line.item_key or '—' }}</td>
+                  <td class="px-3 py-2 text-center text-slate-900 font-mono">
+                    {% if line.qty %}{{ "{:.2f}".format(line.qty | float) }}{% else %}—{% endif %}
+                  </td>
+                  <td class="px-3 py-2 text-right text-slate-900 font-mono">
+                    {% if line.unit_price %}{{ "{:,}".format(line.unit_price | int) }}{% else %}—{% endif %}
+                  </td>
+                  <td class="px-3 py-2 text-right text-slate-900 font-bold font-mono">
+                    {% if line.unit_price and line.qty %}
+                      {{ "{:,}".format((line.unit_price * line.qty) | int) }}
+                    {% else %}
+                      —
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-slate-600 text-center py-8">هیچ مورد در این درفت ثبت نشده است</p>
+      {% endif %}
+    </div>
+
+    <!-- Actions -->
+    <div class="flex gap-3 pt-6 border-t border-slate-200/70">
+      <a href="{{ url_for('archive.my_drafts') }}"
+         class="px-6 py-2 rounded-xl border border-slate-300/70 text-slate-700 hover:bg-slate-50 font-bold transition-all">
+        بازگشت
+      </a>
+      
+      <button onclick="alert('برای ادامه درفت، نیاز به ادغام با صفحه طراحی دارد. این قابلیت به‌زودی اضافه خواهد شد.')"
+              class="px-6 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 font-bold transition-all">
+        <i class="fa-solid fa-edit"></i> ادامه ویرایش
+      </button>
+
+      <button onclick="deleteDraft({{ draft.id }})"
+              class="px-6 py-2 rounded-xl bg-rose-100 text-rose-700 hover:bg-rose-200 font-bold transition-all">
+        <i class="fa-solid fa-trash-can"></i> حذف درفت
+      </button>
+    </div>
+  </div>
+</div>
+
+<style>
+  .surface {
+    background: linear-gradient(180deg, rgba(241,245,249,.96), rgba(226,232,240,.96));
+    border: 1px solid rgba(15,23,42,.16);
+    box-shadow: 0 18px 55px -42px rgba(2, 6, 23, 0.60), 0 2px 0 rgba(255,255,255,0.35) inset;
+  }
+</style>
+
+<script>
+  async function deleteDraft(draftId) {
+    if (!confirm('این درفت حذف شود؟')) return;
+    
+    try {
+      const res = await fetch(`/archive/draft/${draftId}/delete`, {
+        method: 'POST'
+      });
+      if (res.ok) {
+        location.href = '{{ url_for("archive.my_drafts") }}';
+      } else {
+        alert('خطا در حذف درفت');
+      }
+    } catch (err) {
+      alert('خطا در ارتباط');
+    }
+  }
+</script>
+{% endblock %}

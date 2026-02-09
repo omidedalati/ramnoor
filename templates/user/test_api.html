@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Archive Price API</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Tahoma, sans-serif; background: #f5f5f5; padding: 20px; }
+        .container { max-width: 600px; margin: 0 auto; background: white; border-radius: 8px; padding: 30px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        h1 { margin-bottom: 20px; color: #333; }
+        .test-section { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: bold; }
+        input, textarea { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-family: monospace; }
+        button { background: #4CAF50; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; }
+        button:hover { background: #45a049; }
+        .output { background: #f9f9f9; padding: 15px; border-radius: 4px; margin-top: 10px; border: 1px solid #ddd; font-family: monospace; white-space: pre-wrap; word-wrap: break-word; max-height: 400px; overflow-y: auto; }
+        .loading { color: orange; }
+        .success { color: green; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>تست API قیمت محصولات ارشیو</h1>
+        
+        <div class="test-section">
+            <label for="archiveIds">شناسه های محصول (جدا شده با کاما):</label>
+            <input type="text" id="archiveIds" value="1, 8" placeholder="مثال: 1, 8, 5">
+        </div>
+
+        <button onclick="testAPI()">تست API</button>
+
+        <div id="output" class="output" style="display:none;"></div>
+    </div>
+
+    <script>
+        function logOutput(message, type = 'info') {
+            const output = document.getElementById('output');
+            if (!output.style.display || output.style.display === 'none') {
+                output.style.display = 'block';
+            }
+            const timestamp = new Date().toLocaleTimeString('fa-IR');
+            let className = '';
+            if (type === 'success') className = 'success';
+            if (type === 'error') className = 'error';
+            if (type === 'loading') className = 'loading';
+            
+            output.innerHTML += (output.innerHTML ? '\n' : '') + 
+                `<span class="${className}">[${timestamp}] ${message}</span>`;
+            output.scrollTop = output.scrollHeight;
+        }
+
+        async function testAPI() {
+            document.getElementById('output').innerHTML = '';
+            logOutput('شروع تست...', 'loading');
+
+            const idInput = document.getElementById('archiveIds').value;
+            const ids = idInput.split(',').map(id => id.trim()).filter(id => id);
+            
+            if (ids.length === 0) {
+                logOutput('لطفا حداقل یک شناسه وارد کنید', 'error');
+                return;
+            }
+
+            logOutput(`تعداد شناسه ها: ${ids.length}`);
+            logOutput(`شناسه ها: ${ids.join(', ')}`);
+            logOutput('');
+            logOutput('ارسال درخواست به API...', 'loading');
+
+            try {
+                const response = await fetch('/archive/api/archived-products/prices', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ ids: ids })
+                });
+
+                logOutput(`وضعیت پاسخ: ${response.status} ${response.statusText}`);
+
+                if (!response.ok) {
+                    if (response.status === 401) {
+                        logOutput('❌ خطا: احراز هویت لازم است. لطفا ابتدا وارد حساب خود شوید.', 'error');
+                    } else {
+                        logOutput(`❌ خطا: وضعیت ${response.status}`, 'error');
+                    }
+                    return;
+                }
+
+                const data = await response.json();
+                logOutput('پاسخ دریافت شد:', 'success');
+                logOutput(JSON.stringify(data, null, 2));
+
+                if (data.ok && data.items) {
+                    logOutput(``, 'info');
+                    logOutput(`✓ API کار میکند! ${data.items.length} محصول دریافت شد:`, 'success');
+                    data.items.forEach((item, idx) => {
+                        logOutput(`  ${idx + 1}. ID: ${item.id} | قیمت: ${item.final_price} ریال | وزن: ${item.total_weight_kg} کیلوگرم`);
+                    });
+                } else {
+                    logOutput(`❌ پاسخ نامعتبر: ${data.error || 'خطای نامشخص'}`, 'error');
+                }
+
+            } catch (error) {
+                logOutput(`❌ خطا در ارسال درخواست: ${error.message}`, 'error');
+                logOutput('آیا سرور در حال اجرا است؟');
+            }
+        }
+
+        // Auto-run on page load
+        window.addEventListener('load', () => {
+            logOutput('صفحه بارگذاری شد. برای تست روی دکمه بالا کلیک کنید.');
+        });
+    </script>
+</body>
+</html>

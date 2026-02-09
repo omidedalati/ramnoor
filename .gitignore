@@ -1,0 +1,49 @@
+# macOS
+.DS_Store
+
+# Local backups
+/.git.backup-*/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Build artifacts
+build/
+dist/
+
+# Runtime data
+logs/
+*.log
+
+# Local databases / backups
+*.db
+*.db.*
+*.db-*
+*.sqlite
+*.sqlite.*
+*.sqlite-*
+instance/
+
+# Credentials / local-only
+LOGIN_CREDENTIALS.md
+
+# App data backups
+data/backups/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Editors
+*.swp
+*~

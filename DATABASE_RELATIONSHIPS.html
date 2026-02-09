@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>شماتیک ارتباطات - Power BI Style</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1f77b4 0%, #ff7f0e 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .filter-btn {
+            background: #1f77b4;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            margin: 5px;
+            transition: background 0.3s;
+        }
+
+        .filter-btn:hover {
+            background: #155a93;
+        }
+
+        .filter-btn.active {
+            background: #ff7f0e;
+        }
+
+        .canvas {
+            background: white;
+            border-radius: 8px;
+            padding: 40px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            min-height: 800px;
+            position: relative;
+            overflow: auto;
+        }
+
+        .entities-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .entity {
+            background: white;
+            border: 2px solid #e8e8e8;
+            border-radius: 6px;
+            padding: 16px;
+            position: relative;
+            transition: all 0.3s;
+            cursor: move;
+        }
+
+        .entity:hover {
+            border-color: #1f77b4;
+            box-shadow: 0 4px 16px rgba(31, 119, 180, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .entity.database {
+            border-left: 4px solid #2ca02c;
+            background: linear-gradient(135deg, #f0f9f0 0%, #ffffff 100%);
+        }
+
+        .entity.dataset {
+            border-left: 4px solid #ff7f0e;
+            background: linear-gradient(135deg, #fff5f0 0%, #ffffff 100%);
+        }
+
+        .entity.archive {
+            border-left: 4px solid #d62728;
+            background: linear-gradient(135deg, #fff0f0 0%, #ffffff 100%);
+        }
+
+        .entity-header {
+            font-weight: bold;
+            font-size: 14px;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e8e8e8;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .entity-icon {
+            font-size: 18px;
+        }
+
+        .entity-fields {
+            font-size: 12px;
+            line-height: 1.8;
+            color: #666;
+        }
+
+        .field {
+            padding: 4px 0;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .field-type {
+            display: inline-block;
+            background: #f0f0f0;
+            padding: 1px 6px;
+            border-radius: 2px;
+            font-size: 10px;
+            color: #666;
+        }
+
+        .field-key {
+            font-weight: 500;
+            color: #333;
+        }
+
+        .relationship {
+            position: absolute;
+            pointer-events: none;
+        }
+
+        svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 5;
+        }
+
+        line {
+            stroke: #999;
+            stroke-width: 2;
+            stroke-dasharray: 5,5;
+        }
+
+        line.active {
+            stroke: #1f77b4;
+            stroke-width: 3;
+            stroke-dasharray: none;
+        }
+
+        .rel-label {
+            background: white;
+            padding: 2px 6px;
+            font-size: 11px;
+            color: #666;
+            border: 1px solid #e8e8e8;
+            border-radius: 3px;
+        }
+
+        marker {
+            overflow: visible;
+        }
+
+        .arrow {
+            fill: #999;
+        }
+
+        .arrow.active {
+            fill: #1f77b4;
+        }
+
+        .legend {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .legend h3 {
+            margin-bottom: 15px;
+            font-size: 16px;
+            color: #1f77b4;
+        }
+
+        .legend-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-left: 4px solid;
+            border-radius: 2px;
+        }
+
+        .legend-color.database {
+            border-left-color: #2ca02c;
+            background: #f0f9f0;
+        }
+
+        .legend-color.dataset {
+            border-left-color: #ff7f0e;
+            background: #fff5f0;
+        }
+
+        .legend-color.archive {
+            border-left-color: #d62728;
+            background: #fff0f0;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            text-align: center;
+            border-left: 4px solid #1f77b4;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #1f77b4;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .details {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .details h3 {
+            color: #1f77b4;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .detail-card {
+            border: 1px solid #e8e8e8;
+            border-radius: 6px;
+            padding: 15px;
+        }
+
+        .detail-card h4 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 13px;
+        }
+
+        .detail-card ul {
+            margin-right: 20px;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .detail-card li {
+            margin-bottom: 6px;
+        }
+
+        .sync-badge {
+            display: inline-block;
+            background: #4caf50;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        @media (max-width: 1024px) {
+            .entities-container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .entities-container {
+                grid-template-columns: 1fr;
+            }
+
+            .canvas {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>
+                <span>🔗</span>
+                شماتیک ارتباطات قیمتگذاری
+            </h1>
+            <p>نمایش ارتباطات بین دیتاست‌های Excel، محصولات سفارشی، و ارشیو</p>
+        </div>
+
+        <div class="stats">
+            <div class="stat">
+                <div class="stat-value">18</div>
+                <div class="stat-label">دیتاست Excel</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value">7</div>
+                <div class="stat-label">جدول دیتابیس</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value">24+</div>
+                <div class="stat-label">ارتباط فعال</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value">100%</div>
+                <div class="stat-label">همگام‌سازی خودکار</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <strong>فیلتر ارتباطات:</strong>
+            <button class="filter-btn active" onclick="filterRelationships('all')">🔄 همه</button>
+            <button class="filter-btn" onclick="filterRelationships('price-sync')">💰 همگام‌سازی قیمت</button>
+            <button class="filter-btn" onclick="filterRelationships('dataset')">📊 دیتاست</button>
+            <button class="filter-btn" onclick="filterRelationships('archive')">📦 ارشیو</button>
+        </div>
+
+        <div class="canvas">
+            <svg id="relationships" style="width: 100%; height: 100%; position: fixed; top: 0; left: 0;"></svg>
+            
+            <div class="entities-container" id="entities">
+                <!-- Database Tables -->
+                <div class="entity database" data-entity="user">
+                    <div class="entity-header">
+                        <span class="entity-icon">👤</span>
+                        User (DB)
+                    </div>
+                    <div class="entity-fields">
+                        <div class="field"><span class="field-key">id</span> <span class="field-type">PK</span></div>
+                        <div class="field"><span class="field-key">username</span></div>
+                        <div class="field"><span class="field-key">role</span></div>
+                        <div class="field"><span class="field-key">created_at</span></div>
+                    </div>
+                </div>
+
+                <div class="entity database" data-entity="custom_product">
+                    <div class="entity-header">
+                        <span class="entity-icon">📦</span>
+                        CustomProduct (DB)
+                    </div>
+                    <div class="entity-fields">
+                        <div class="field"><span class="field-key">id</span> <span class="field-type">PK</span></div>
+                        <div class="field"><span class="field-key">product_code</span> <span class="field-type">U</span></div>
+                        <div class="field"><span class="field-key">created_by_user_id</span> <span class="field-type">FK</span></div>
+                        <div class="field"><span class="field-key">name</span></div>
+                    </div>
+                </div>
+
+                <div class="entity database" data-entity="custom_product_line">
+                    <div class="entity-header">
+                        <span class="entity-icon">📝</span>
+                        CustomProductLine (DB)
+                    </div>
+                    <div class="entity-fields">
+                        <div class="field"><span class="field-key">id</span> <span class="field-type">PK</span></div>
+                        <div class="field"><span class="field-key">product_id</span> <span class="field-type">FK</span></div>
+                        <div class="field"><span class="field-key">dataset_key</span></div>
+                        <div class="field"><span class="field-key">item_key</span> ✨</div>
+                        <div class="field"><span class="field-key">qty</span>, <span class="field-key">unit_price</span></div>
+                    </div>
+                </div>
+
+                <div class="entity database" data-entity="archive">
+                    <div class="entity-header">
+                        <span class="entity-icon">📚</span>
+                        CustomProductArchive (DB)
+                    </div>
+                    <div class="entity-fields">
+                        <div class="field"><span class="field-key">id</span> <span class="field-type">PK</span></div>
+                        <div class="field"><span class="field-key">product_code</span></div>
+                        <div class="field"><span class="field-key">bom_json</span> 🔄</div>
+                        <div class="field"><span class="field-key">final_price</span> 💰</div>
+                        <div class="field"><span class="field-key">version</span> 🔐</div>
+                    </div>
+                </div>
+
+                <!-- Datasets -->
+                <div class="entity dataset" data-entity="sheet_dataset">
+                    <div class="entity-header">
+                        <span class="entity-icon">📊</span>
+                        Sheet Dataset (Excel)
+                    </div>
+                    <div class="entity-fields">
+                        <div class="field"><span class="field-key">کد کالا</span> (key)</div>
+                        <div class="field"><span class="field-key">نام کالا</span></div>
+                        <div class="field"><span class="field-key">قیمت_کیلو</span> 💰</div>
+                        <div class="field"><span class="field-key">دسته ضخامت</span></div>
+                        <div class="field">📁 ورق.xlsx</div>
+                    </div>
+                </div>
+
+                <div class="entity dataset" data-entity="pipe_dataset">
+                    <div class="entity-header">
+                        <span class="entity-icon">📊</span>
+                        Pipe Dataset (Excel)
+                    </div>
+                    <div class="entity-fields">
+                        <div class="field"><span class="field-key">کد کالا</span> (key)</div>
+                        <div class="field"><span class="field-key">نام کالا</span></div>
+                        <div class="field"><span class="field-key">قیمت_کیلو</span> 💰</div>
+                        <div class="field"><span class="field-key">وزن هر متر</span></div>
+                        <div class="field">📁 لوله.xlsx</div>
+                    </div>
+                </div>
+
+                <div class="entity dataset" data-entity="laser_dataset">
+                    <div class="entity-header">
+                        <span class="entity-icon">📊</span>
+                        Laser Cut Dataset (Excel)
+                    </div>
+                    <div class="entity-fields">
+                        <div class="field"><span class="field-key">پارامتر</span> (key)</div>
+                        <div class="field"><span class="field-key">شرح</span></div>
+                        <div class="field"><span class="field-key">قیمت</span> 💰</div>
+                        <div class="field">📁 برش لیزر.xlsx</div>
+                    </div>
+                </div>
+
+                <div class="entity dataset" data-entity="paint_dataset">
+                    <div class="entity-header">
+                        <span class="entity-icon">📊</span>
+                        Paint Dataset (Excel)
+                    </div>
+                    <div class="entity-fields">
+                        <div class="field"><span class="field-key">کد کالا</span> (key)</div>
+                        <div class="field"><span class="field-key">نام کالا</span></div>
+                        <div class="field"><span class="field-key">قیمت_کیلو</span> 💰</div>
+                        <div class="field">📁 رنگ.xlsx</div>
+                    </div>
+                </div>
+
+                <div class="entity dataset" data-entity="other_datasets">
+                    <div class="entity-header">
+                        <span class="entity-icon">📊</span>
+                        + 14 دیتاست دیگر
+                    </div>
+                    <div class="entity-fields">
+                        <div class="field">• پروفیل (پروفیل.xlsx)</div>
+                        <div class="field">• میلگرد (میلگرد.xlsx)</div>
+                        <div class="field">• اکسترود (اکسترود.xlsx)</div>
+                        <div class="field">• ریخته گری (ریخته گری.xlsx)</div>
+                        <div class="field">• و بیشتر...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="details">
+            <h3>🔄 فلو داده و همگام‌سازی قیمت</h3>
+            <div class="details-grid">
+                <div class="detail-card">
+                    <h4>1️⃣ Mousavi تغییر قیمت می‌دهد</h4>
+                    <ul>
+                        <li>موسوی قیمت در Excel تغییر می‌دهد</li>
+                        <li>مثال: ورق ۲mm = ۱۵۰ → ۱۸۰ ریال</li>
+                        <li>فایل: ورق.xlsx</li>
+                    </ul>
+                </div>
+
+                <div class="detail-card">
+                    <h4>2️⃣ save_table() triggered</h4>
+                    <ul>
+                        <li>Backend دیتاست را دوباره بارگذاری می‌کند</li>
+                        <li>recompute_archives_for_dataset_update() شروع</li>
+                        <li>✨ SparkSQL update: <span class="sync-badge">Async</span></li>
+                    </ul>
+                </div>
+
+                <div class="detail-card">
+                    <h4>3️⃣ تمام Archives Search</h4>
+                    <ul>
+                        <li>تمام ارشیوها بررسی می‌شوند</li>
+                        <li>جستجو: dataset_key="sheet" + item_key matching</li>
+                        <li>matched: archive.bom_json میں matching lines</li>
+                    </ul>
+                </div>
+
+                <div class="detail-card">
+                    <h4>4️⃣ FINAL_PASS - Price Update</h4>
+                    <ul>
+                        <li>هر BOM line: قیمت جدید (۱۸۰) fetch شد</li>
+                        <li>line.price_per_kg = ۱۸۰</li>
+                        <li>final_price recalculated</li>
+                    </ul>
+                </div>
+
+                <div class="detail-card">
+                    <h4>5️⃣ Atomic SQL UPDATE</h4>
+                    <ul>
+                        <li>bom_json serialized → JSON</li>
+                        <li>version += 1 🔐</li>
+                        <li>final_price persisted</li>
+                    </ul>
+                </div>
+
+                <div class="detail-card">
+                    <h4>✅ Result</h4>
+                    <ul>
+                        <li>Archive میں قیمت = ۱۸۰</li>
+                        <li>Optimistic locking: conflicts handled</li>
+                        <li>Logs: archive_recompute_debug.log</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="legend">
+            <h3>📋 نشانه‌ها و توضیحات</h3>
+            <div class="legend-grid">
+                <div class="legend-item">
+                    <div class="legend-color database"></div>
+                    <span>Database Tables (7 جدول)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color dataset"></div>
+                    <span>Excel Datasets (18 فایل)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color archive"></div>
+                    <span>Archive & Sync (Real-time)</span>
+                </div>
+                <div class="legend-item">
+                    <span>🔄 = همگام‌سازی خودکار</span>
+                </div>
+                <div class="legend-item">
+                    <span>💰 = قیمت (sync شود)</span>
+                </div>
+                <div class="legend-item">
+                    <span>✨ = connection point</span>
+                </div>
+                <div class="legend-item">
+                    <span>🔐 = Optimistic Locking</span>
+                </div>
+                <div class="legend-item">
+                    <span>FK = Foreign Key</span>
+                </div>
+                <div class="legend-item">
+                    <span>PK = Primary Key</span>
+                </div>
+                <div class="legend-item">
+                    <span>U = Unique Constraint</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function filterRelationships(type) {
+            // Update button states
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            // Show/hide entities based on filter
+            const entities = document.querySelectorAll('.entity');
+            entities.forEach(entity => {
+                if (type === 'all') {
+                    entity.style.opacity = '1';
+                } else if (type === 'price-sync' && entity.classList.contains('archive')) {
+                    entity.style.opacity = '1';
+                } else if (type === 'dataset' && entity.classList.contains('dataset')) {
+                    entity.style.opacity = '1';
+                } else if (type === 'archive' && (entity.classList.contains('archive') || entity.classList.contains('database'))) {
+                    entity.style.opacity = '1';
+                } else if (type !== 'all') {
+                    entity.style.opacity = '0.3';
+                }
+            });
+        }
+
+        // Add animation on load
+        window.addEventListener('load', () => {
+            const entities = document.querySelectorAll('.entity');
+            entities.forEach((entity, index) => {
+                entity.style.animation = `slideIn 0.5s ease-out ${index * 100}ms forwards`;
+                entity.style.opacity = '0';
+            });
+        });
+
+        // Add CSS animations
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideIn {
+                from {
+                    opacity: 0;
+                    transform: translateX(-20px);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateX(0);
+                }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>

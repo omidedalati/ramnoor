@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "product_id": "TEST-001",
+  "ring_sheet_item_key": "20004003",
+  "rings": [
+    {
+      "line_id": "R_TEST_1",
+      "outer_d_mm": 140,
+      "inner_d_mm": 80,
+      "thickness_mm": 3,
+      "qty_sets": 2,
+      "chain_mode": true,
+      "lifts": 1,
+      "sheet_item_key": ""
+    }
+  ],
+  "updated_at": null
+}

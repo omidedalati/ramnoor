@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% block title %}کتابخانه عملیات{% endblock %}
+
+{% block content %}
+<div class="anim-fade-up space-y-6 pb-10">
+
+  <div class="glass-card flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+    <div>
+      <div class="text-xl font-extrabold text-white">کتابخانه عملیات تولید</div>
+      <div class="text-sm text-slate-400 mt-1">
+        ستون‌های الزامی: <span class="text-slate-200 font-bold">عملیات</span>، <span class="text-slate-200 font-bold">شرح عملیات</span>،
+        <span class="text-slate-200 font-bold">مدت زمان(min)</span>، <span class="text-slate-200 font-bold">تعداد اپراتور</span>
+        — <span class="text-yellow-300">توضیحات</span> اختیاری است.
+      </div>
+    </div>
+    <a class="btn-secondary" href="{{ url_for('control.home') }}"><i class="fa-solid fa-arrow-right"></i> بازگشت</a>
+  </div>
+
+  <!-- Add Category -->
+  <div class="glass-card">
+    <div class="font-bold text-white mb-3">مدیریت کتگوری‌ها</div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <form method="post" action="{{ url_for('control.ops_cat_add') }}" class="bg-slate-900/40 border border-slate-700 rounded-2xl p-4">
+        <div class="text-sm text-slate-200 font-bold mb-2">افزودن کتگوری</div>
+        <input name="name" placeholder="مثلاً پولیش" required
+               class="w-full bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200">
+        <button class="btn-primary w-full mt-3" type="submit"><i class="fa-solid fa-plus"></i> افزودن</button>
+      </form>
+
+      <form method="post" action="{{ url_for('control.ops_cat_rename') }}" class="bg-slate-900/40 border border-slate-700 rounded-2xl p-4">
+        <div class="text-sm text-slate-200 font-bold mb-2">تغییر نام کتگوری</div>
+        <select name="cat_id" class="w-full bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200">
+          {% for c in lib.categories %}
+            <option value="{{ c.id }}">{{ c.name }}</option>
+          {% endfor %}
+        </select>
+        <input name="new_name" placeholder="نام جدید" required
+               class="w-full mt-2 bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200">
+        <button class="btn-primary w-full mt-3" type="submit">ذخیره</button>
+      </form>
+
+      <form method="post" action="{{ url_for('control.ops_cat_delete') }}" class="bg-slate-900/40 border border-slate-700 rounded-2xl p-4"
+            onsubmit="return confirm('حذف کتگوری = حذف تمام دیتاست‌ها و عملیات‌های آن. مطمئن هستی؟')">
+        <div class="text-sm text-red-300 font-bold mb-2">حذف کتگوری</div>
+        <select name="cat_id" class="w-full bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200">
+          {% for c in lib.categories %}
+            <option value="{{ c.id }}">{{ c.name }}</option>
+          {% endfor %}
+        </select>
+        <button class="btn-secondary w-full mt-3" type="submit">حذف</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Dataset -->
+  <div class="glass-card">
+    <div class="font-bold text-white mb-3">مدیریت دیتاست‌ها (زیرکتگوری‌ها)</div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <form method="post" action="{{ url_for('control.ops_ds_add') }}" class="bg-slate-900/40 border border-slate-700 rounded-2xl p-4">
+        <div class="text-sm text-slate-200 font-bold mb-2">افزودن دیتاست</div>
+        <select name="cat_id" class="w-full bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200">
+          {% for c in lib.categories %}
+            <option value="{{ c.id }}">{{ c.name }}</option>
+          {% endfor %}
+        </select>
+        <input name="name" placeholder="مثلاً پرداخت نهایی" required
+               class="w-full mt-2 bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200">
+        <button class="btn-primary w-full mt-3" type="submit"><i class="fa-solid fa-plus"></i> افزودن</button>
+      </form>
+
+      <form method="post" action="{{ url_for('control.ops_ds_rename') }}" class="bg-slate-900/40 border border-slate-700 rounded-2xl p-4">
+        <div class="text-sm text-slate-200 font-bold mb-2">تغییر نام دیتاست</div>
+        <select name="ds_id" class="w-full bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200">
+          {% for d in lib.datasets %}
+            <option value="{{ d.id }}">{{ d.category_name }} / {{ d.name }}</option>
+          {% endfor %}
+        </select>
+        <input name="new_name" placeholder="نام جدید" required
+               class="w-full mt-2 bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200">
+        <button class="btn-primary w-full mt-3" type="submit">ذخیره</button>
+      </form>
+
+      <form method="post" action="{{ url_for('control.ops_ds_delete') }}" class="bg-slate-900/40 border border-slate-700 rounded-2xl p-4"
+            onsubmit="return confirm('حذف دیتاست = حذف عملیات‌های آن. مطمئن هستی؟')">
+        <div class="text-sm text-red-300 font-bold mb-2">حذف دیتاست</div>
+        <select name="ds_id" class="w-full bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200">
+          {% for d in lib.datasets %}
+            <option value="{{ d.id }}">{{ d.category_name }} / {{ d.name }}</option>
+          {% endfor %}
+        </select>
+        <button class="btn-secondary w-full mt-3" type="submit">حذف</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Operation -->
+  <div class="glass-card">
+    <div class="font-bold text-white mb-3">افزودن عملیات</div>
+
+    <form method="post" action="{{ url_for('control.ops_op_add') }}" class="grid grid-cols-1 md:grid-cols-6 gap-4">
+      <div class="md:col-span-2">
+        <label class="text-xs text-slate-400">دیتاست *</label>
+        <select name="dataset_id" required class="w-full mt-1 bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200">
+          {% for d in lib.datasets %}
+            <option value="{{ d.id }}">{{ d.category_name }} / {{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="md:col-span-2">
+        <label class="text-xs text-slate-400">عملیات *</label>
+        <input name="op_name" required class="w-full mt-1 bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200"
+               placeholder="مثلاً سوراخکاری">
+      </div>
+
+      <div class="md:col-span-2">
+        <label class="text-xs text-slate-400">شرح عملیات *</label>
+        <input name="op_desc" required class="w-full mt-1 bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200"
+               placeholder="شرح کوتاه">
+      </div>
+
+      <div>
+        <label class="text-xs text-slate-400">مدت زمان(min) *</label>
+        <input name="duration_min" required class="w-full mt-1 bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200"
+               placeholder="مثلاً 4 یا 4:50">
+      </div>
+
+      <div>
+        <label class="text-xs text-slate-400">تعداد اپراتور *</label>
+        <input type="number" min="1" name="operators_count" required class="w-full mt-1 bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200"
+               placeholder="مثلاً 2">
+      </div>
+
+      <div class="md:col-span-4">
+        <label class="text-xs text-slate-400">توضیحات (اختیاری)</label>
+        <input name="notes" class="w-full mt-1 bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200"
+               placeholder="اختیاری">
+      </div>
+
+      <div class="md:col-span-6">
+        <button class="btn-primary" type="submit"><i class="fa-solid fa-plus"></i> افزودن عملیات</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Operations list -->
+  <div class="glass-card overflow-hidden">
+    <div class="flex items-center justify-between mb-3">
+      <div class="font-bold text-white">لیست عملیات</div>
+      <div class="text-xs text-slate-400">تعداد: {{ lib.operations|length }}</div>
+    </div>
+
+    <div class="overflow-x-auto nice-scroll">
+      <table class="w-full text-sm text-right">
+        <thead class="bg-slate-900/80 text-slate-300 text-xs">
+          <tr>
+            <th class="p-3">کتگوری/دیتاست</th>
+            <th class="p-3">عملیات</th>
+            <th class="p-3">شرح</th>
+            <th class="p-3">مدت (min)</th>
+            <th class="p-3">اپراتور</th>
+            <th class="p-3">توضیحات</th>
+            <th class="p-3">حذف</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for o in lib.operations %}
+          <tr class="border-b border-slate-800 hover:bg-slate-800/40">
+            <td class="p-3 text-xs text-slate-300">{{ o.category_name }} / {{ o.dataset_name }}</td>
+            <td class="p-3 text-white font-bold">{{ o.op_name }}</td>
+            <td class="p-3 text-xs text-slate-300">{{ o.op_desc }}</td>
+            <td class="p-3 text-slate-300">{{ o.duration_min|round(2) }}</td>
+            <td class="p-3 text-slate-300">{{ o.operators_count }}</td>
+            <td class="p-3 text-xs text-slate-400">{{ o.notes if o.notes else "—" }}</td>
+            <td class="p-3">
+              <form method="post" action="{{ url_for('control.ops_op_delete') }}" onsubmit="return confirm('حذف عملیات؟')">
+                <input type="hidden" name="op_id" value="{{ o.id }}">
+                <button class="btn-secondary !py-1.5 !px-3 text-xs" type="submit">حذف</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+          {% if not lib.operations %}
+          <tr>
+            <td colspan="7" class="p-6 text-center text-slate-500">هنوز عملیاتی ثبت نشده.</td>
+          </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

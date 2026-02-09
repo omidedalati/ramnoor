@@ -1,0 +1,306 @@
+{% extends "base.html" %}
+{% block title %}ایجاد سفارش جدید{% endblock %}
+
+{% block content %}
+<div class="anim-fade-up space-y-6 pb-10">
+
+  <div class="glass-card">
+    <div class="text-xl font-extrabold text-white">ایجاد سفارش جدید</div>
+    <div class="text-sm text-slate-400 mt-1">اطلاعات سفارش + محصولات را وارد کن.</div>
+  </div>
+
+  {% set d = draft if draft else {} %}
+  {% set d_products = d.get('products', []) if d else [] %}
+
+  <form method="post" class="space-y-6">
+
+    <!-- Order header -->
+    <div class="glass-card">
+      <div class="font-extrabold text-white mb-4">اطلاعات سفارش</div>
+
+      <div class="grid grid-cols-1 md:grid-cols-6 gap-4">
+        <div class="md:col-span-2">
+          <label class="text-xs text-slate-400">کد سفارش *</label>
+          <input name="order_code" required
+                 value="{{ d.get('order_code','') }}"
+                 class="w-full mt-1 bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-blue-500">
+        </div>
+
+        <div>
+          <label class="text-xs text-slate-400">تاریخ شروع *</label>
+          <input type="date" name="start_date" id="o_start" required
+                 value="{{ d.get('start_date','') }}"
+                 class="w-full mt-1 bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-blue-500">
+        </div>
+
+        <div>
+          <label class="text-xs text-slate-400">تاریخ تحویل سفارش *</label>
+          <input type="date" name="delivery_date" id="o_delivery" required
+                 value="{{ d.get('delivery_date','') }}"
+                 class="w-full mt-1 bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-blue-500">
+        </div>
+
+        <div class="md:col-span-2">
+          <label class="text-xs text-slate-400">مدت (روز)</label>
+          <input type="number" min="0" step="1" name="duration_days" id="o_dur"
+                 value="{{ d.get('duration_days','') }}"
+                 class="w-full mt-1 bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-blue-500">
+          <div class="text-xs text-slate-500 mt-1">یا تحویل را بده یا مدت را؛ هرکدام را بدهی دیگری محاسبه می‌شود.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Products -->
+    <div class="glass-card">
+      <div class="flex items-center justify-between mb-4">
+        <div class="font-extrabold text-white">محصولات سفارش</div>
+        <button type="button" class="btn-secondary" onclick="addRow()">
+          <i class="fa-solid fa-plus"></i> افزودن ردیف
+        </button>
+      </div>
+
+      <div class="overflow-x-auto nice-scroll">
+        <table class="w-full text-sm text-right">
+          <thead class="bg-slate-900/80 text-slate-300 text-xs">
+            <tr>
+              <th class="p-3">نام محصول *</th>
+              <th class="p-3">کد محصول *</th>
+              <th class="p-3">تعداد *</th>
+              <th class="p-3">شروع محصول</th>
+              <th class="p-3">پایان محصول</th>
+              <th class="p-3">مدت (روز)</th>
+              <th class="p-3">کنترل</th>
+            </tr>
+          </thead>
+          <tbody id="rows">
+            {% if d_products and d_products|length > 0 %}
+              {% for pr in d_products %}
+              <tr class="border-b border-slate-800">
+                <td class="p-2">
+                  <input name="product_name[]" required
+                         value="{{ pr.get('product_name','') }}"
+                         class="w-full bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200">
+                </td>
+                <td class="p-2">
+                  <input name="product_code[]" required
+                         value="{{ pr.get('product_code','') }}"
+                         class="w-full bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200">
+                </td>
+                <td class="p-2">
+                  <input type="number" name="qty[]" min="1" required
+                         value="{{ pr.get('qty','') }}"
+                         class="w-full bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200">
+                </td>
+                <td class="p-2">
+                  <input type="date" name="p_start[]" class="p_start w-full bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200"
+                         value="{{ pr.get('start_date','') }}">
+                </td>
+                <td class="p-2">
+                  <input type="date" name="p_end[]" class="p_end w-full bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200"
+                         value="{{ pr.get('end_date','') }}">
+                </td>
+                <td class="p-2">
+                  <input type="number" name="p_dur[]" min="0" step="1" class="p_dur w-full bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200"
+                         value="{{ pr.get('duration_days','') }}">
+                </td>
+                <td class="p-2">
+                  <button type="button" class="btn-secondary !py-1.5 !px-3 text-xs" onclick="removeRow(this)">حذف</button>
+                </td>
+              </tr>
+              {% endfor %}
+            {% else %}
+              <tr class="border-b border-slate-800">
+                <td class="p-2">
+                  <input name="product_name[]" required class="w-full bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200">
+                </td>
+                <td class="p-2">
+                  <input name="product_code[]" required class="w-full bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200">
+                </td>
+                <td class="p-2">
+                  <input type="number" name="qty[]" min="1" required class="w-full bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200">
+                </td>
+                <td class="p-2">
+                  <input type="date" name="p_start[]" class="p_start w-full bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200">
+                </td>
+                <td class="p-2">
+                  <input type="date" name="p_end[]" class="p_end w-full bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200">
+                </td>
+                <td class="p-2">
+                  <input type="number" name="p_dur[]" min="0" step="1" class="p_dur w-full bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200">
+                </td>
+                <td class="p-2">
+                  <button type="button" class="btn-secondary !py-1.5 !px-3 text-xs" onclick="removeRow(this)">حذف</button>
+                </td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="text-xs text-slate-500 mt-3">
+        قانون: پایان هر محصول باید ≤ تاریخ تحویل سفارش باشد. (هم UI چک می‌کند، هم بک‌اند)
+      </div>
+    </div>
+
+    <div class="flex gap-2">
+      <button class="btn-primary" type="submit">
+        <i class="fa-solid fa-floppy-disk"></i> ثبت سفارش
+      </button>
+      <a class="btn-secondary" href="{{ url_for('control.home') }}">
+        انصراف
+      </a>
+    </div>
+
+  </form>
+</div>
+
+<script>
+  function daysBetween(a,b){
+    const da = new Date(a), db = new Date(b);
+    const diff = Math.floor((db - da) / (1000*60*60*24));
+    return isNaN(diff) ? "" : diff;
+  }
+  function addDays(a, days){
+    const da = new Date(a);
+    da.setDate(da.getDate() + Number(days||0));
+    const y = da.getFullYear();
+    const m = String(da.getMonth()+1).padStart(2,'0');
+    const d = String(da.getDate()).padStart(2,'0');
+    return `${y}-${m}-${d}`;
+  }
+
+  // ----- order sync (start <-> delivery <-> duration)
+  const oStart = document.getElementById("o_start");
+  const oDel  = document.getElementById("o_delivery");
+  const oDur  = document.getElementById("o_dur");
+
+  function syncOrderByDur(){
+    if(oStart.value && oDur.value !== ""){
+      oDel.value = addDays(oStart.value, oDur.value);
+    }
+    refreshProductMax();
+    autofillProductStarts();
+  }
+  function syncOrderByEnd(){
+    if(oStart.value && oDel.value){
+      oDur.value = daysBetween(oStart.value, oDel.value);
+    }
+    refreshProductMax();
+    autofillProductStarts();
+  }
+  oDur.addEventListener("input", syncOrderByDur);
+  oDel.addEventListener("change", syncOrderByEnd);
+  oStart.addEventListener("change", ()=>{
+    syncOrderByEnd();
+    autofillProductStarts();
+  });
+
+  // ----- product row sync (p_start <-> p_end <-> p_dur)
+  function bindRow(tr){
+    const ps = tr.querySelector(".p_start");
+    const pe = tr.querySelector(".p_end");
+    const pd = tr.querySelector(".p_dur");
+
+    function clampToOrderDelivery(){
+      if(!oDel.value) return;
+      if(pe.value && pe.value > oDel.value){
+        pe.value = oDel.value;
+      }
+      pe.max = oDel.value;
+    }
+
+    pd.addEventListener("input", ()=>{
+      if(!ps.value && oStart.value) ps.value = oStart.value;
+      if(ps.value && pd.value !== ""){
+        pe.value = addDays(ps.value, pd.value);
+        clampToOrderDelivery();
+      }
+    });
+
+    pe.addEventListener("change", ()=>{
+      clampToOrderDelivery();
+      if(ps.value && pe.value){
+        pd.value = daysBetween(ps.value, pe.value);
+      }
+    });
+
+    ps.addEventListener("change", ()=>{
+      if(ps.value && pe.value){
+        pd.value = daysBetween(ps.value, pe.value);
+      }
+    });
+
+    // initial
+    clampToOrderDelivery();
+  }
+
+  function refreshProductMax(){
+    document.querySelectorAll(".p_end").forEach(pe=>{
+      if(oDel.value) pe.max = oDel.value;
+    });
+    // اگر محصولی پایانش بعد تحویل بود، همونجا اصلاح کن
+    document.querySelectorAll("#rows tr").forEach(tr=>{
+      const pe = tr.querySelector(".p_end");
+      if(oDel.value && pe && pe.value && pe.value > oDel.value) pe.value = oDel.value;
+    });
+  }
+
+  function autofillProductStarts(){
+    if(!oStart.value) return;
+    document.querySelectorAll("#rows tr").forEach(tr=>{
+      const ps = tr.querySelector(".p_start");
+      if(ps && !ps.value) ps.value = oStart.value;
+    });
+  }
+
+  function addRow(){
+    const tbody = document.getElementById("rows");
+    const tr = document.createElement("tr");
+    tr.className = "border-b border-slate-800";
+    tr.innerHTML = `
+      <td class="p-2"><input name="product_name[]" required class="w-full bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200"></td>
+      <td class="p-2"><input name="product_code[]" required class="w-full bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200"></td>
+      <td class="p-2"><input type="number" name="qty[]" min="1" required class="w-full bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200"></td>
+      <td class="p-2"><input type="date" name="p_start[]" class="p_start w-full bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200"></td>
+      <td class="p-2"><input type="date" name="p_end[]" class="p_end w-full bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200"></td>
+      <td class="p-2"><input type="number" name="p_dur[]" min="0" step="1" class="p_dur w-full bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200"></td>
+      <td class="p-2"><button type="button" class="btn-secondary !py-1.5 !px-3 text-xs" onclick="removeRow(this)">حذف</button></td>
+    `;
+    tbody.appendChild(tr);
+    if(oStart.value) tr.querySelector(".p_start").value = oStart.value;
+    if(oDel.value) tr.querySelector(".p_end").max = oDel.value;
+    bindRow(tr);
+  }
+
+  function removeRow(btn){
+    const tr = btn.closest("tr");
+    if(tr) tr.remove();
+  }
+
+  // bind existing rows
+  document.querySelectorAll("#rows tr").forEach(bindRow);
+  refreshProductMax();
+  autofillProductStarts();
+
+  // submit validation
+  document.querySelector("form").addEventListener("submit", (e)=>{
+    if(oStart.value && oDel.value && oDel.value < oStart.value){
+      e.preventDefault();
+      alert("تاریخ تحویل سفارش نمی‌تواند قبل از تاریخ شروع باشد.");
+      return;
+    }
+    // هر محصول: پایان <= تحویل
+    if(oDel.value){
+      let bad = false;
+      document.querySelectorAll("#rows tr").forEach(tr=>{
+        const pe = tr.querySelector(".p_end");
+        if(pe && pe.value && pe.value > oDel.value) bad = true;
+      });
+      if(bad){
+        e.preventDefault();
+        alert("پایان محصول نباید بعد از تاریخ تحویل سفارش باشد.");
+      }
+    }
+  });
+</script>
+{% endblock %}

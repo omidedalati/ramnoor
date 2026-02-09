@@ -1,0 +1,718 @@
+{% extends "base.html" %}
+{% block title %}ارشیو محصولات - {{ group_slug }}{% endblock %}
+
+{% block content %}
+<style>
+  .archive-image-btn{
+    aspect-ratio: 9 / 16;
+    width: 100%;
+    min-height: 160px;
+  }
+  .archive-image-fit{ object-fit: contain; }
+  .archive-preview-modal{
+    position: fixed;
+    inset: 0;
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(0,0,0,0.75);
+  }
+  .archive-preview-modal.hidden{ display:none !important; }
+  .archive-preview-card{
+    background: #fff;
+    border-radius: 18px;
+    max-width: min(94vw, 820px);
+    max-height: 90vh;
+    overflow: hidden;
+    box-shadow: 0 50px 140px -50px rgba(0,0,0,0.8);
+    width: 100%;
+  }
+  .archive-preview-head{
+    padding: 10px 14px;
+    background: rgba(226,232,240,.92);
+    border-bottom: 1px solid rgba(15,23,42,.12);
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+  }
+  .archive-preview-body{
+    padding: 12px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .archive-preview-img{
+    width:auto; height:auto;
+    max-width: 100%;
+    max-height: calc(90vh - 92px);
+    object-fit: contain;
+  }
+  .archive-preview-nav{
+    position: absolute;
+    inset: 0;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    pointer-events:none;
+  }
+  .archive-preview-nav button{
+    pointer-events:auto;
+    width: 40px; height: 40px;
+    border-radius: 12px;
+    background: rgba(15,23,42,0.6);
+    color:#fff;
+    display:flex; align-items:center; justify-content:center;
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+  .archive-preview-counter{
+    font-size: 11px;
+    color: rgba(30,41,59,.7);
+    font-weight: 700;
+  }
+  @media (max-width: 640px){
+    .archive-preview-card{
+      max-width: 96vw;
+      max-height: 92vh;
+    }
+    .archive-preview-img{
+      max-height: calc(92vh - 96px);
+    }
+    .archive-preview-nav button{
+      width: 36px; height: 36px;
+    }
+  }
+</style>
+<div class="max-w-[1920px] mx-auto px-3 sm:px-5 lg:px-6 pt-3">
+
+  <div class="archive-shell">
+
+    <!-- Toolbar (compact, non-sticky; scroll happens below) -->
+    <div class="toolbar-surface rounded-2xl border border-slate-200/70 shadow-sm backdrop-blur-xl px-3 sm:px-4 py-3">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+
+        <!-- Left: Title + meta -->
+        <div class="flex items-center gap-3 min-w-0">
+          <a href="{{ url_for('user.dashboard') }}"
+             class="w-10 h-10 rounded-xl bg-white/80 border border-slate-200/80 flex items-center justify-center text-slate-600 hover:text-indigo-700 hover:border-indigo-200 hover:shadow transition-all focus:outline-none focus:ring-4 focus:ring-indigo-200"
+             title="بازگشت">
+            <i class="fa-solid fa-arrow-right text-[14px]"></i>
+          </a>
+
+          <div class="min-w-0 leading-tight">
+            <h1 class="text-base sm:text-lg font-black text-slate-900 truncate">
+              ارشیو محصولات <span class="text-indigo-800">{{ group_slug }}</span>
+            </h1>
+            <div class="flex flex-wrap items-center gap-2 mt-1 text-[11px] text-slate-600">
+              {% if items %}
+                <span class="font-bold">{{ items|length }}</span>
+                <span class="text-slate-400">آیتم</span>
+              {% endif %}
+              {% if q %}
+                <span class="text-slate-300">•</span>
+                <span class="text-slate-500">نتیجه برای:</span>
+                <span class="font-bold text-slate-700 truncate max-w-[220px]">{{ q }}</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Search + actions -->
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+          <form method="GET" class="flex items-center gap-2">
+            <div class="relative w-full sm:w-[260px]">
+              <i class="fa-solid fa-magnifying-glass absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-[12px]"></i>
+              <input type="text" name="q" value="{{ q }}" placeholder="جستجو در نام یا کد…"
+                     class="input-soft w-full rounded-2xl pr-9 pl-3 py-2 text-[13px] border border-slate-200/80 focus:ring-4 focus:ring-indigo-100">
+            </div>
+            <button class="btn-primary px-3 py-2 rounded-2xl text-[13px] font-extrabold" type="submit">
+              جستجو
+            </button>
+          </form>
+
+          <div class="flex items-center gap-2">
+            <button id="viewToggleBtn"
+                    class="px-3 py-2 rounded-2xl bg-white/70 border border-slate-200/80 hover:bg-white transition-all text-[13px] font-bold text-slate-700 flex items-center gap-2"
+                    type="button" aria-label="تغییر حالت نمایش">
+              <i id="viewToggleIcon" class="fa-solid fa-grip text-[14px]"></i>
+              <span id="viewToggleText" class="hidden sm:inline">گرید</span>
+            </button>
+
+            <button id="refreshGroupBtn"
+                    class="px-3 py-2 rounded-2xl bg-indigo-600 text-white hover:bg-indigo-700 font-extrabold text-[13px] transition-all flex items-center gap-2 shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
+                    type="button">
+              <i class="fa-solid fa-rotate text-[14px]"></i>
+              <span>بروزرسانی</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Progress -->
+      <div id="refreshProgressWrap" class="mt-3 hidden">
+        <div class="flex items-center justify-between text-[11px] text-slate-600 mb-2">
+          <span id="refreshProgressText" class="font-bold">در حال بروزرسانی…</span>
+          <span id="refreshProgressCount" class="font-mono"></span>
+        </div>
+        <div class="h-2 rounded-full bg-slate-200 overflow-hidden">
+          <div id="refreshProgressBar" class="h-2 rounded-full bg-indigo-600 w-0 transition-all"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scroll Area (only this scrolls) -->
+    <div class="archive-scroll mt-3">
+
+      {% if items %}
+        <div id="itemsWrap" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3">
+          {% for item in items %}
+            <article class="card-surface group rounded-2xl border border-slate-200/70 overflow-hidden transition-all hover:shadow-md focus-within:shadow-md"
+                     data-archive-id="{{ item.id }}">
+
+              <!-- Image / Preview -->
+              <button type="button"
+                      class="block relative w-full bg-slate-100 overflow-hidden archive-image-btn"
+                      data-archive-id="{{ item.id }}"
+                      data-primary-src="{% if item.primary_image_base64 %}data:{{ item.primary_image_mime }};base64,{{ item.primary_image_base64 }}{% endif %}">
+                {% if item.primary_image_base64 %}
+                  <img
+                    src="data:{{ item.primary_image_mime }};base64,{{ item.primary_image_base64 }}"
+                    alt="{{ item.product_name }}"
+                    loading="lazy" decoding="async"
+                    class="w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.02] archive-image-fit"
+                  />
+                {% else %}
+                  <div class="w-full h-full flex items-center justify-center">
+                    <div class="w-12 h-12 rounded-2xl bg-white/70 border border-slate-200 flex items-center justify-center">
+                      <i class="fa-solid fa-image text-xl text-slate-400"></i>
+                    </div>
+                  </div>
+                {% endif %}
+
+                <!-- Gradient -->
+                <div class="absolute inset-0 pointer-events-none">
+                  <div class="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-slate-900/45 to-transparent"></div>
+                </div>
+
+                <!-- Overlay -->
+                <div class="absolute bottom-2 right-2 left-2 text-white">
+                  <div class="flex items-end justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="text-[13px] font-black truncate drop-shadow">
+                        {{ item.product_name or '—' }}
+                      </div>
+                      <div class="text-[10px] opacity-90 mt-0.5 font-mono truncate">
+                        {{ item.product_code }}
+                      </div>
+                    </div>
+
+                    <div class="shrink-0 text-right">
+                      <div class="text-[10px] opacity-90">قیمت</div>
+                      <div id="archive-price-{{ item.id }}" class="text-[14px] font-black font-mono leading-4">
+                        {{ "{:,}".format(item.final_price | int) }}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </button>
+
+              <!-- Body -->
+              <div class="p-3">
+                {% if item.product_desc %}
+                  <p class="text-[11px] text-slate-600 line-clamp-2 leading-5">
+                    {{ item.product_desc }}
+                  </p>
+                {% endif %}
+
+                <div class="flex items-center justify-between mt-2 pt-2 border-t border-slate-200/70">
+                  <div class="text-[10px] text-slate-500">
+                    <i class="fa-regular fa-clock ml-1"></i>
+                    {{ item.created_at | to_jalali if item.created_at else '—' }}
+                  </div>
+
+                  <div class="flex items-center gap-1">
+                    <button type="button"
+                            onclick="location.href='{{ url_for('archive.customize_product', archive_id=item.id) }}'"
+                            class="icon-btn text-indigo-700 hover:bg-indigo-50"
+                            title="سفارشی‌سازی" aria-label="سفارشی‌سازی">
+                      <i class="fa-solid fa-wand-magic text-[12px]"></i>
+                    </button>
+
+                    {% if session.get('role') == 'supervisor' %}
+                      <button type="button"
+                              onclick="location.href='{{ url_for('supervisor.supervisor_pricing.customer_pricing', archive_id=item.id) }}'"
+                              class="px-2 py-1 rounded-lg text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200/70 hover:bg-amber-100"
+                              title="قیمت به مشتری" aria-label="قیمت به مشتری">
+                        قیمت به مشتری
+                      </button>
+                    {% endif %}
+
+                    <button type="button"
+                            onclick="downloadBOM({{ item.id }}, this)"
+                            class="icon-btn text-emerald-700 hover:bg-emerald-50"
+                            title="دانلود Excel" aria-label="دانلود Excel">
+                      <i class="fa-solid fa-file-excel text-[12px]"></i>
+                    </button>
+
+                    <button type="button"
+                            onclick="deleteArchiveItem({{ item.id }}, this)"
+                            class="icon-btn text-rose-700 hover:bg-rose-50"
+                            title="حذف" aria-label="حذف">
+                      <i class="fa-solid fa-trash-can text-[12px]"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+            </article>
+          {% endfor %}
+        </div>
+
+        <!-- Empty state (for when last card removed without refresh) -->
+        <div id="emptyState" class="hidden mt-10 card-surface p-10 rounded-3xl text-center border border-slate-200/70">
+          <div class="mx-auto w-16 h-16 rounded-3xl bg-white/70 border border-slate-200 flex items-center justify-center">
+            <i class="fa-solid fa-folder-open text-3xl text-slate-400"></i>
+          </div>
+          <p class="text-base font-black text-slate-700 mt-4">هیچ محصولی ارشیو نشده است</p>
+          <p class="text-sm text-slate-500 mt-2">محصولات ثبت‌شده در اینجا ظاهر خواهند شد</p>
+          <a href="{{ url_for('user.dashboard') }}"
+             class="inline-flex items-center gap-2 mt-5 px-4 py-2.5 rounded-2xl bg-indigo-600 text-white font-extrabold hover:bg-indigo-700 transition-all">
+            <i class="fa-solid fa-arrow-right"></i>
+            بازگشت به داشبورد
+          </a>
+        </div>
+
+      {% else %}
+        <div class="mt-10 card-surface p-10 rounded-3xl text-center border border-slate-200/70">
+          <div class="mx-auto w-16 h-16 rounded-3xl bg-white/70 border border-slate-200 flex items-center justify-center">
+            <i class="fa-solid fa-folder-open text-3xl text-slate-400"></i>
+          </div>
+          <p class="text-base font-black text-slate-700 mt-4">هیچ محصولی ارشیو نشده است</p>
+          <p class="text-sm text-slate-500 mt-2">محصولات ثبت‌شده در اینجا ظاهر خواهند شد</p>
+          <a href="{{ url_for('user.dashboard') }}"
+             class="inline-flex items-center gap-2 mt-5 px-4 py-2.5 rounded-2xl bg-indigo-600 text-white font-extrabold hover:bg-indigo-700 transition-all">
+            <i class="fa-solid fa-arrow-right"></i>
+            بازگشت به داشبورد
+          </a>
+        </div>
+      {% endif %}
+
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toastRoot" class="fixed bottom-24 md:bottom-6 right-4 md:right-6 z-50 space-y-2"></div>
+
+<!-- Confirm Modal -->
+<div id="confirmModal" class="fixed inset-0 z-50 hidden">
+  <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"></div>
+  <div class="relative max-w-md mx-auto mt-24 px-4">
+    <div class="rounded-3xl bg-white border border-slate-200 shadow-xl overflow-hidden">
+      <div class="p-5">
+        <div class="flex items-start gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-700 flex items-center justify-center border border-rose-100">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+          </div>
+          <div class="flex-1">
+            <div id="confirmTitle" class="font-black text-slate-900">تأیید عملیات</div>
+            <div id="confirmText" class="text-sm text-slate-600 mt-1">آیا مطمئن هستید؟</div>
+          </div>
+        </div>
+      </div>
+      <div class="px-5 pb-5 flex items-center justify-end gap-2">
+        <button id="confirmCancelBtn"
+                class="px-4 py-2.5 rounded-2xl bg-white border border-slate-200 hover:bg-slate-50 font-bold text-slate-700">
+          انصراف
+        </button>
+        <button id="confirmOkBtn"
+                class="px-4 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold">
+          بله، انجام بده
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  /* surfaces */
+  .toolbar-surface{
+    background: linear-gradient(180deg, rgba(255,255,255,.78), rgba(248,250,252,.72));
+  }
+  .card-surface{
+    background: linear-gradient(180deg, rgba(255,255,255,.72), rgba(248,250,252,.60));
+  }
+
+  /* compact icon buttons */
+  .icon-btn{
+    width: 32px; height: 32px;
+    border-radius: 12px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,.78);
+    border: 1px solid rgba(148,163,184,.35);
+    transition: all .15s ease;
+  }
+  .icon-btn:focus{ outline: none; box-shadow: 0 0 0 4px rgba(99,102,241,.18); }
+
+  /* Let the page grow naturally (no inner scroll). Footer stays below content. */
+  .archive-shell{
+    display: block;
+    min-width: 0;
+  }
+  .archive-scroll{
+    overflow: visible;
+    padding-right: 0;
+  }
+</style>
+
+<script>
+  // ---------------- Toast ----------------
+  function showToast(message, type = 'info', ttl = 2500) {
+    const root = document.getElementById('toastRoot');
+    const el = document.createElement('div');
+
+    const base = "rounded-2xl px-4 py-3 shadow-lg border text-sm font-bold flex items-center gap-2";
+    const styles = {
+      info:  "bg-white border-slate-200 text-slate-800",
+      ok:    "bg-emerald-50 border-emerald-100 text-emerald-800",
+      error: "bg-rose-50 border-rose-100 text-rose-800"
+    };
+    const icons = {
+      info:  "fa-circle-info",
+      ok:    "fa-circle-check",
+      error: "fa-circle-xmark"
+    };
+
+    el.className = base + " " + (styles[type] || styles.info);
+    el.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${message}</span>`;
+    root.appendChild(el);
+
+    setTimeout(() => {
+      el.style.opacity = "0";
+      el.style.transform = "translateY(6px)";
+      el.style.transition = "all .2s ease";
+      setTimeout(() => el.remove(), 220);
+    }, ttl);
+  }
+
+  // -------------- Confirm Modal --------------
+  function confirmDialog({ title = 'تأیید', text = 'آیا مطمئن هستید؟', okText='بله', cancelText='انصراف' } = {}) {
+    const modal = document.getElementById('confirmModal');
+    const titleEl = document.getElementById('confirmTitle');
+    const textEl  = document.getElementById('confirmText');
+    const okBtn   = document.getElementById('confirmOkBtn');
+    const cancelBtn = document.getElementById('confirmCancelBtn');
+
+    titleEl.textContent = title;
+    textEl.textContent = text;
+    okBtn.textContent = okText;
+    cancelBtn.textContent = cancelText;
+
+    modal.classList.remove('hidden');
+
+    return new Promise(resolve => {
+      const cleanup = (val) => {
+        modal.classList.add('hidden');
+        okBtn.removeEventListener('click', okHandler);
+        cancelBtn.removeEventListener('click', cancelHandler);
+        modal.removeEventListener('click', backdropHandler);
+        resolve(val);
+      };
+      const okHandler = () => cleanup(true);
+      const cancelHandler = () => cleanup(false);
+      const backdropHandler = (e) => { if (e.target === modal) cleanup(false); };
+
+      okBtn.addEventListener('click', okHandler);
+      cancelBtn.addEventListener('click', cancelHandler);
+      modal.addEventListener('click', backdropHandler);
+    });
+  }
+
+  // -------------- View Toggle --------------
+  const itemsWrap = document.getElementById('itemsWrap');
+  const emptyState = document.getElementById('emptyState');
+  const viewToggleBtn = document.getElementById('viewToggleBtn');
+  const viewToggleIcon = document.getElementById('viewToggleIcon');
+  const viewToggleText = document.getElementById('viewToggleText');
+
+  function applyView(mode) {
+    if (!itemsWrap) return;
+
+    if (mode === 'list') {
+      itemsWrap.className = "grid grid-cols-1 gap-2";
+      if (viewToggleIcon) viewToggleIcon.className = "fa-solid fa-grip text-[14px]";
+      if (viewToggleText) viewToggleText.textContent = "گرید";
+    } else {
+      itemsWrap.className = "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3";
+      if (viewToggleIcon) viewToggleIcon.className = "fa-solid fa-list text-[14px]";
+      if (viewToggleText) viewToggleText.textContent = "لیست";
+    }
+    localStorage.setItem('archiveViewMode', mode);
+  }
+
+  if (viewToggleBtn && itemsWrap) {
+    const saved = localStorage.getItem('archiveViewMode') || 'grid';
+    applyView(saved);
+
+    viewToggleBtn.addEventListener('click', () => {
+      const cur = localStorage.getItem('archiveViewMode') || 'grid';
+      applyView(cur === 'grid' ? 'list' : 'grid');
+    });
+  }
+
+  function updateEmptyIfNeeded() {
+    if (!itemsWrap || !emptyState) return;
+    const count = itemsWrap.querySelectorAll('article').length;
+    if (count === 0) {
+      itemsWrap.classList.add('hidden');
+      emptyState.classList.remove('hidden');
+    }
+  }
+
+  // -------------- Download BOM --------------
+  async function downloadBOM(archiveId, btn) {
+    const old = btn ? btn.innerHTML : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[12px]"></i>';
+    }
+
+    try {
+      const r = await fetch(`/archive/api/bom/${archiveId}`);
+      const data = await r.json();
+      if (!data.ok) {
+        showToast('خطا در دانلود فایل', 'error');
+        return;
+      }
+      const workbook = XLSX.utils.book_new();
+      const worksheet = XLSX.utils.json_to_sheet(data.bom || []);
+      XLSX.utils.book_append_sheet(workbook, worksheet, "BOM");
+      XLSX.writeFile(workbook, `BOM_${archiveId}.xlsx`);
+      showToast('دانلود شروع شد', 'ok');
+    } catch (e) {
+      showToast('خطا: ' + e.message, 'error');
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = old;
+      }
+    }
+  }
+
+  // -------------- Delete Item --------------
+  async function deleteArchiveItem(archiveId, btn) {
+    const ok = await confirmDialog({
+      title: 'حذف محصول',
+      text: 'این محصول از آرشیو حذف می‌شود. ادامه می‌دهید؟',
+      okText: 'حذف کن',
+      cancelText: 'انصراف'
+    });
+    if (!ok) return;
+
+    const card = btn.closest('article');
+    const old = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-[12px]"></i>';
+
+    try {
+      const r = await fetch(`/archive/item/${archiveId}/delete`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      const data = await r.json();
+
+      if (data.ok) {
+        card.style.transition = "all .18s ease";
+        card.style.opacity = "0";
+        card.style.transform = "scale(.98)";
+        setTimeout(() => {
+          card.remove();
+          updateEmptyIfNeeded();
+        }, 200);
+        showToast('حذف شد', 'ok');
+      } else {
+        showToast('خطا در حذف', 'error');
+        btn.disabled = false;
+        btn.innerHTML = old;
+      }
+    } catch (e) {
+      showToast('خطا: ' + e.message, 'error');
+      btn.disabled = false;
+      btn.innerHTML = old;
+    }
+  }
+
+  // -------------- Refresh group prices --------------
+  const refreshBtn = document.getElementById('refreshGroupBtn');
+  const progWrap = document.getElementById('refreshProgressWrap');
+  const progBar  = document.getElementById('refreshProgressBar');
+  const progText = document.getElementById('refreshProgressText');
+  const progCount = document.getElementById('refreshProgressCount');
+
+  if (refreshBtn) {
+    refreshBtn.addEventListener('click', async () => {
+      const ok = await confirmDialog({
+        title: 'بروزرسانی قیمت‌ها',
+        text: 'قیمت تمام آیتم‌های این گروه بروزرسانی می‌شود. ادامه می‌دهید؟',
+        okText: 'بروزرسانی کن',
+        cancelText: 'انصراف'
+      });
+      if (!ok) return;
+
+      refreshBtn.disabled = true;
+      const oldText = refreshBtn.innerHTML;
+      refreshBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>در حال بروزرسانی…</span>';
+
+      progWrap.classList.remove('hidden');
+      progBar.style.width = '15%';
+      progText.textContent = 'در حال بروزرسانی…';
+      progCount.textContent = '';
+
+      try {
+        const resp = await fetch(`/archive/api/group/{{ group_slug }}/refresh`, { method: 'POST' });
+        const data = await resp.json();
+        progBar.style.width = '65%';
+
+        if (data.ok) {
+          const updated = (data.updated_items || []);
+          progCount.textContent = updated.length ? `${updated.length} آیتم` : '';
+
+          updated.forEach(it => {
+            const el = document.getElementById(`archive-price-${it.id}`);
+            if (el && it.new_price !== undefined) {
+              el.textContent = Math.round(it.new_price).toLocaleString('fa-IR');
+
+              el.style.transition = "all .2s ease";
+              el.style.transform = "translateY(-2px)";
+              el.style.textShadow = "0 6px 16px rgba(16,185,129,.35)";
+              setTimeout(() => {
+                el.style.transform = "translateY(0)";
+                el.style.textShadow = "none";
+              }, 450);
+            }
+          });
+
+          progBar.style.width = '100%';
+          progText.textContent = 'بروزرسانی کامل شد';
+          showToast(`بروزرسانی انجام شد (${data.updated_count || updated.length} آیتم)`, 'ok');
+        } else {
+          showToast('خطا در بروزرسانی: ' + (data.error || data.message || 'نامشخص'), 'error');
+          progText.textContent = 'خطا در بروزرسانی';
+          progBar.style.width = '0%';
+        }
+      } catch (e) {
+        showToast('خطا: ' + e.message, 'error');
+        progText.textContent = 'خطا در بروزرسانی';
+        progBar.style.width = '0%';
+      } finally {
+        refreshBtn.disabled = false;
+        refreshBtn.innerHTML = oldText;
+        setTimeout(() => progWrap.classList.add('hidden'), 1400);
+      }
+    });
+  }
+  // Image preview modal logic
+  (function(){
+    let modal = null;
+    let imgEl = null;
+    let btnClose = null;
+    let btnPrev = null;
+    let btnNext = null;
+    let counter = null;
+    let refsReady = false;
+
+    let gallery = [];
+    let idx = 0;
+
+    function ensureRefs(){
+      if (refsReady) return true;
+      modal = document.getElementById('archivePreviewModal');
+      imgEl = document.getElementById('archivePreviewImg');
+      btnClose = document.getElementById('archivePreviewClose');
+      btnPrev = document.getElementById('archivePreviewPrev');
+      btnNext = document.getElementById('archivePreviewNext');
+      counter = document.getElementById('archivePreviewCounter');
+      if (!modal) return false;
+
+      if (btnClose) btnClose.addEventListener('click', closeModal);
+      modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+      if (btnNext) btnNext.addEventListener('click', next);
+      if (btnPrev) btnPrev.addEventListener('click', prev);
+      refsReady = true;
+      return true;
+    }
+
+    function openModal() {
+      if (!ensureRefs()) return;
+      modal.classList.remove('hidden');
+      render();
+    }
+    function closeModal() {
+      if (!ensureRefs()) return;
+      modal.classList.add('hidden');
+    }
+    function render(){
+      if (!ensureRefs()) return;
+      if (!gallery.length) return;
+      const item = gallery[idx];
+      imgEl.src = item;
+      if (counter) counter.textContent = `${idx+1} / ${gallery.length}`;
+    }
+    function next(){ if (!gallery.length) return; idx = (idx + 1) % gallery.length; render(); }
+    function prev(){ if (!gallery.length) return; idx = (idx - 1 + gallery.length) % gallery.length; render(); }
+
+    document.addEventListener('keydown', (e) => {
+      if (!ensureRefs()) return;
+      if (!modal || modal.classList.contains('hidden')) return;
+      if (e.key === 'Escape') closeModal();
+      if (e.key === 'ArrowRight') prev();
+      if (e.key === 'ArrowLeft') next();
+    });
+
+    async function loadGallery(archiveId, primarySrc){
+      try{
+        const res = await fetch(`/user/api/custom_product/attachments?archive_id=${encodeURIComponent(archiveId)}`);
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.attachments) && data.attachments.length){
+          return data.attachments.map(a => `data:${a.content_type || 'image/jpeg'};base64,${a.data_b64}`);
+        }
+      }catch{}
+      return primarySrc ? [primarySrc] : [];
+    }
+
+    document.querySelectorAll('.archive-image-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const archiveId = btn.getAttribute('data-archive-id');
+        const primarySrc = btn.getAttribute('data-primary-src') || '';
+        const imgTag = btn.querySelector('img');
+        const fallbackSrc = primarySrc || (imgTag ? imgTag.src : '');
+        gallery = await loadGallery(archiveId, fallbackSrc);
+        idx = 0;
+        if (gallery.length) openModal();
+      });
+    });
+  })();
+</script>
+
+<!-- Image Preview Modal -->
+<div id="archivePreviewModal" class="archive-preview-modal hidden">
+  <div class="archive-preview-card">
+    <div class="archive-preview-head">
+      <div class="text-[12px] font-bold text-slate-700">نمایش تصویر</div>
+      <div class="flex items-center gap-3">
+        <span id="archivePreviewCounter" class="archive-preview-counter"></span>
+        <button type="button" id="archivePreviewClose" class="text-slate-600 text-lg">✕</button>
+      </div>
+    </div>
+    <div class="archive-preview-body relative">
+      <img id="archivePreviewImg" src="" alt="" class="archive-preview-img">
+      <div class="archive-preview-nav">
+        <button type="button" id="archivePreviewPrev">‹</button>
+        <button type="button" id="archivePreviewNext">›</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- XLSX library -->
+<script src="{{ url_for('static', filename='js/xlsx.min.js') }}"></script>
+
+{% endblock %}

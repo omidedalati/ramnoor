@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}آرشیو گروه - سرپرست{% endblock %}
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 py-8">
+  <div class="flex items-center justify-between mb-6">
+    <div>
+      <h1 class="text-2xl font-black text-slate-900">آرشیو محصولات: {{ group_slug }}</h1>
+      <p class="text-xs text-slate-600 mt-1">برای تأیید BOM و قیمت‌گذاری، روی «تأیید و قیمت‌گذاری» کلیک کنید.</p>
+    </div>
+    <div class="flex items-center gap-3">
+      <form method="get" class="flex items-center gap-2">
+        <input name="q" value="{{ q }}" placeholder="جستجو..."
+               class="input-soft rounded-xl px-3 py-2 text-sm">
+        <button class="btn-soft px-3 py-2 rounded-xl text-xs font-bold">جستجو</button>
+      </form>
+      <a href="{{ url_for('supervisor.supervisor_archive.archives_home') }}" class="text-sm font-bold text-indigo-700">گروه‌ها</a>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    {% for item in items %}
+    <div class="bg-white/90 border border-slate-200/70 rounded-2xl p-4 shadow-sm">
+      <div class="flex gap-4">
+        <div class="w-28 h-28 rounded-xl overflow-hidden border border-slate-200/70 bg-slate-100">
+          {% if item.primary_image_base64 %}
+            <img src="data:{{ item.primary_image_mime }};base64,{{ item.primary_image_base64 }}" class="w-full h-full object-cover" />
+          {% else %}
+            <div class="w-full h-full flex items-center justify-center text-slate-400 text-xs">No Image</div>
+          {% endif %}
+        </div>
+        <div class="flex-1">
+          <div class="text-sm font-black text-slate-900">{{ item.product_name }}</div>
+          <div class="text-xs text-slate-500 font-mono mt-1">{{ item.product_code }}</div>
+          <div class="text-xs text-slate-600 mt-2">قیمت فعلی: <span class="font-mono">{{ item.final_price }}</span></div>
+        </div>
+      </div>
+      <div class="mt-4 flex items-center gap-2">
+        <a href="{{ url_for('supervisor.supervisor_archive.archive_detail', archive_id=item.id) }}"
+           class="btn-soft px-3 py-2 rounded-xl text-xs font-bold">جزئیات</a>
+        <button type="button" data-archive-id="{{ item.id }}"
+                class="btn-primary px-3 py-2 rounded-xl text-xs font-black text-white approve-btn">تأیید و قیمت‌گذاری</button>
+      </div>
+    </div>
+    {% endfor %}
+    {% if items|length == 0 %}
+      <div class="text-center text-slate-600 text-sm">آیتمی یافت نشد.</div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- BOM Approve Modal -->
+<div id="bomApproveModal" class="hidden fixed inset-0 z-50">
+  <div class="absolute inset-0 bg-black/50"></div>
+  <div class="relative max-w-md mx-auto mt-24 bg-white rounded-2xl p-6 shadow-xl">
+    <div class="text-lg font-black text-slate-900">تأیید BOM</div>
+    <div class="text-sm text-slate-600 mt-2">پس از تأیید، وارد صفحه قیمت‌گذاری مشتری می‌شوید.</div>
+    <div class="mt-5 flex justify-end gap-2">
+      <button id="bomApproveCancel" class="btn-soft px-3 py-2 rounded-xl text-xs font-bold">انصراف</button>
+      <button id="bomApproveConfirm" class="btn-primary px-3 py-2 rounded-xl text-xs font-black text-white">تأیید و ادامه</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const modal = document.getElementById('bomApproveModal');
+  const cancelBtn = document.getElementById('bomApproveCancel');
+  const confirmBtn = document.getElementById('bomApproveConfirm');
+  let currentId = null;
+
+  document.querySelectorAll('.approve-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentId = btn.getAttribute('data-archive-id');
+      modal.classList.remove('hidden');
+    });
+  });
+
+  cancelBtn.addEventListener('click', () => {
+    modal.classList.add('hidden');
+    currentId = null;
+  });
+
+  confirmBtn.addEventListener('click', async () => {
+    if (!currentId) return;
+    const res = await fetch('/supervisor/bom/approve_confirm', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ archive_id: currentId })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (data.ok && data.next_url) {
+      window.location.href = data.next_url;
+      return;
+    }
+    alert('خطا در تأیید BOM');
+  });
+})();
+</script>
+{% endblock %}

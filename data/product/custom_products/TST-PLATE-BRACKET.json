@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "product_id": "TST-PLATE-BRACKET",
+  "ring_sheet_item_key": "",
+  "rings": [],
+  "updated_at": null,
+  "plate_bracket_items": [
+    {
+      "line_id": "PB_PLATE_1",
+      "item_key": "پلیت 40*40 ضخامت 25 میل",
+      "qty": 1
+    },
+    {
+      "line_id": "PB_GUSSET_1",
+      "item_key": "لچکی 9*20 ضخامت 8 میل",
+      "qty": 1
+    }
+  ],
+  "max_pipe_outer_d_mm": 0.0
+}

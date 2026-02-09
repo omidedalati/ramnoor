@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+
+{% block title %}داشبورد سوپروایزر{% endblock %}
+
+{% block content %}
+<div class="max-w-[1920px] mx-auto mt-6 px-4 sm:px-6 lg:px-8 pb-24">
+
+  <!-- Pending BOMs (بدون هیچ نوشته‌ای در هدر) -->
+  <div class="relative overflow-hidden rounded-2xl border border-slate-200 bg-white/75 backdrop-blur shadow-sm mb-6">
+    <div class="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-slate-900/5 blur-2xl"></div>
+    <div class="absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-indigo-700/5 blur-2xl"></div>
+
+    <div class="p-5">
+      <!-- Header row: فقط آیکون وضعیت سینک/اتصال -->
+      <div class="flex items-center justify-end mb-4">
+        <button id="syncBtn"
+                type="button"
+                class="group relative inline-flex items-center justify-center w-11 h-11 rounded-2xl
+                       border border-slate-200 bg-white/70 hover:bg-white transition-all shadow-sm"
+                aria-label="sync"
+                title="sync">
+          <!-- ring -->
+          <span class="absolute inset-0 rounded-2xl ring-1 ring-transparent group-hover:ring-slate-200/80 transition"></span>
+
+          <!-- icon (inline svg, no external resources) -->
+          <svg id="syncIcon" viewBox="0 0 24 24" class="w-5 h-5 text-slate-700" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M20 12a8 8 0 1 1-2.343-5.657" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M20 4v6h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+
+          <!-- status dot -->
+          <span id="syncDot"
+                class="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-xl border border-white shadow-sm bg-slate-400"></span>
+        </button>
+      </div>
+
+      <!-- Empty -->
+      <div id="pendingEmpty" class="rounded-2xl border border-dashed border-slate-300 bg-white/60 p-6">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-emerald-600/10 border border-emerald-600/10 flex items-center justify-center">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          </div>
+          <div>
+            <div class="text-sm font-black text-slate-900">موردی برای بررسی وجود ندارد</div>
+            <div class="text-xs text-slate-600 mt-1">با ثبت آیتم جدید، لیست نمایش داده می‌شود.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- List -->
+      <div id="pendingList" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </div>
+  </div>
+
+</div>
+
+<style>
+  /* Spinner animation (no external libs) */
+  .spin-slow { animation: spin 1.1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* "connected" subtle pulse */
+  .pulse-soft { animation: pulseSoft 1.6s ease-in-out infinite; }
+  @keyframes pulseSoft {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.06); opacity: 0.75; }
+  }
+</style>
+
+<script>
+  // ===== UI helpers =====
+  function show(el){ el && el.classList.remove('hidden'); }
+  function hide(el){ el && el.classList.add('hidden'); }
+
+  // جلوگیری از XSS چون داده‌ی API توی innerHTML استفاده می‌شود
+  function escapeHtml(str){
+    str = String(str ?? '');
+    return str
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#039;');
+  }
+
+  // ===== Sync status UI =====
+  const SyncUI = (() => {
+    let inFlight = false;
+
+    function setState(state){
+      // state: 'syncing' | 'connected' | 'disconnected'
+      const icon = document.getElementById('syncIcon');
+      const dot  = document.getElementById('syncDot');
+      const btn  = document.getElementById('syncBtn');
+      if (!icon || !dot || !btn) return;
+
+      icon.classList.remove('spin-slow');
+      dot.classList.remove('pulse-soft');
+
+      if (state === 'syncing') {
+        icon.classList.add('spin-slow');
+        dot.className = 'absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-xl border border-white shadow-sm bg-amber-500 pulse-soft';
+        btn.title = 'در حال بروزرسانی';
+        btn.setAttribute('aria-label', 'syncing');
+        return;
+      }
+
+      if (state === 'connected') {
+        dot.className = 'absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-xl border border-white shadow-sm bg-emerald-500 pulse-soft';
+        btn.title = 'اتصال برقرار';
+        btn.setAttribute('aria-label', 'connected');
+        return;
+      }
+
+      // disconnected
+      dot.className = 'absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-xl border border-white shadow-sm bg-rose-500';
+      btn.title = 'قطع ارتباط';
+      btn.setAttribute('aria-label', 'disconnected');
+    }
+
+    function lock(flag){
+      inFlight = !!flag;
+      const btn = document.getElementById('syncBtn');
+      if (btn) btn.disabled = inFlight;
+      if (btn) btn.classList.toggle('opacity-70', inFlight);
+      if (btn) btn.classList.toggle('cursor-not-allowed', inFlight);
+    }
+
+    return { setState, lock };
+  })();
+
+  // ===== Card builder (بدون ساعت) =====
+  function buildPendingCard(item){
+    const wrap = document.createElement('div');
+    wrap.className =
+      'group relative overflow-hidden rounded-2xl border border-slate-200 bg-white/85 backdrop-blur p-4 shadow-sm ' +
+      'hover:shadow-md hover:-translate-y-[1px] transition-all';
+
+    const productName = (item.product_name || '—');
+    const productCode = (item.product_code || '');
+    const groupSlug = (item.group_slug || '—');
+    const createdBy = (item.created_by || '—');
+    const editUrl = (item.edit_url || '#');
+
+    wrap.innerHTML = `
+      <div class="absolute -top-10 -right-10 w-36 h-36 rounded-full bg-indigo-600/10 blur-2xl"></div>
+
+      <div class="relative flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <div class="text-sm font-black text-slate-900 truncate">${escapeHtml(productName)}</div>
+          <div class="text-[10px] text-slate-500 font-mono truncate">${escapeHtml(productCode)}</div>
+
+          <div class="mt-2 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white/70 px-2.5 py-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+            <span class="text-[10px] text-slate-600 font-bold">گروه:</span>
+            <span class="text-[10px] text-slate-900 font-black">${escapeHtml(groupSlug)}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="relative mt-3 flex items-center justify-between gap-3">
+        <div class="text-[10px] text-slate-600">
+          <span class="font-bold">ثبت‌شده توسط:</span>
+          <span class="font-black text-slate-900">${escapeHtml(createdBy)}</span>
+        </div>
+
+        <a href="${editUrl}"
+           class="inline-flex items-center justify-center rounded-xl px-3 py-2 text-xs font-black text-white
+                  bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700
+                  shadow-sm shadow-indigo-600/10 transition-all">
+          بررسی
+        </a>
+      </div>
+    `;
+    return wrap;
+  }
+
+  // ===== Data loader =====
+  let __pendingInFlight = false;
+  let __pendingPollDisabled = false;
+  const __PENDING_POLL_MS = 60000;
+
+  async function loadPendingArchives({ manual=false } = {}) {
+    if (__pendingInFlight) return;
+    if (__pendingPollDisabled) return;
+    __pendingInFlight = true;
+    SyncUI.setState('syncing');
+    SyncUI.lock(true);
+
+    try {
+      // Only poll while supervisor dashboard tab is active/visible.
+      if (!manual && document.hidden) return;
+
+      const res = await fetch('/supervisor/api/pending-archives', {
+        cache: 'no-store',
+        headers: { 'Accept': 'application/json' }
+      });
+
+      if (res.status === 401 || res.status === 403) {
+        // Session/role problem: stop polling completely.
+        SyncUI.setState('disconnected');
+        __pendingPollDisabled = true;
+        return;
+      }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (!data || !data.ok) throw new Error('bad payload');
+
+      const list = document.getElementById('pendingList');
+      const empty = document.getElementById('pendingEmpty');
+
+      const items = Array.isArray(data.items) ? data.items : [];
+      if (!list || !empty) return;
+
+      list.innerHTML = '';
+
+      if (items.length === 0) {
+        show(empty);
+        hide(list);
+      } else {
+        hide(empty);
+        show(list);
+        for (const it of items) list.appendChild(buildPendingCard(it));
+      }
+
+      // اگر fetch موفق شد، اتصال برقرار فرض می‌کنیم
+      SyncUI.setState('connected');
+    } catch (err) {
+      console.error('Error loading pending archives:', err);
+      SyncUI.setState('disconnected');
+    } finally {
+      SyncUI.lock(false);
+      __pendingInFlight = false;
+    }
+  }
+
+  // ===== Boot =====
+  window.addEventListener('load', () => {
+    // initial load
+    loadPendingArchives({ manual:true });
+
+    // poll every 60s (only while tab is visible)
+    setInterval(() => loadPendingArchives({ manual:false }), __PENDING_POLL_MS);
+
+    // manual click (just an icon, no text)
+    const btn = document.getElementById('syncBtn');
+    if (btn) btn.addEventListener('click', () => loadPendingArchives({ manual:true }));
+
+    // instant refresh: when a user submits, they broadcast a ping on the same origin
+    try {
+      if ('BroadcastChannel' in window) {
+        const bc = new BroadcastChannel('ramnoor_pending_archives');
+        bc.addEventListener('message', () => loadPendingArchives({ manual:true }));
+      }
+    } catch {}
+    window.addEventListener('storage', (e) => {
+      if (e && e.key === 'ramnoor_pending_archives_ping') {
+        loadPendingArchives({ manual:true });
+      }
+    });
+
+    // refresh when tab becomes visible again
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) loadPendingArchives({ manual:true });
+    });
+  });
+</script>
+{% endblock %}

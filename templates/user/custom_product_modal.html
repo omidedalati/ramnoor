@@ -1,0 +1,2065 @@
+{# templates/user/custom_product_modal.html #}
+
+<style>
+  /* =========================================================
+     ✅ Modal vFinal — Enhanced UI/UX with modern design
+     - Improved color scheme and visual hierarchy
+     - Better spacing and layout
+     - Smoother animations and transitions
+     - Enhanced form elements with better feedback
+     ========================================================= */
+
+  .modal-root { position: fixed; inset: 0; z-index: 120; animation: fadeIn 0.2s ease-out; }
+  .modal-hidden { display: none !important; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .modal-backdrop{
+    position:absolute; inset:0;
+    background: rgba(2,6,23,.65);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    pointer-events:auto;
+    animation: fadeIn 0.3s ease-out;
+  }
+
+  .modal-wrap{
+    position:relative;
+    width:100%; height:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+    pointer-events:none;
+  }
+
+  .modal-card{
+    pointer-events:auto;
+    width:100%;
+    max-width: 940px;
+    max-height: calc(100vh - 40px);
+    overflow:hidden;
+    border-radius:24px;
+    border:1px solid rgba(148,163,184,.48);
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 50%, #e2e8f0 100%);
+    box-shadow: 
+      0 50px 140px -70px rgba(2,6,23,.95),
+      0 0 1px rgba(148,163,184,.3) inset;
+    position:relative;
+    animation: slideUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .modal-head{ 
+    background: linear-gradient(135deg, rgba(241,245,249,.96), rgba(226,232,240,.96));
+    border-bottom:1px solid rgba(148,163,184,.24);
+    padding: 24px 28px;
+    border-radius: 24px 24px 0 0;
+  }
+
+  .modal-body{ 
+    overflow:auto; 
+    max-height: calc(100vh - 260px);
+    padding: 28px;
+  }
+
+  .modal-foot{ 
+    background: linear-gradient(135deg, rgba(241,245,249,.96), rgba(226,232,240,.96));
+    border-top:1px solid rgba(148,163,184,.24);
+    padding: 16px 28px;
+    border-radius: 0 0 24px 24px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .chip{
+    border: 1px solid rgba(79,70,229,.24);
+    background: linear-gradient(135deg, rgba(248,250,252,.95), rgba(240,245,255,.95));
+    border-radius:999px;
+    color: rgba(49,46,129,.85);
+    font-weight: 600;
+    transition: all 0.2s ease;
+  }
+
+  .chip:hover {
+    border-color: rgba(79,70,229,.4);
+    background: rgba(248,250,252,1);
+  }
+
+  .danger-hint{ 
+    border:1.5px solid rgba(239,68,68,.35); 
+    background: linear-gradient(135deg, rgba(254,242,242,.7), rgba(255,228,230,.6));
+    border-radius: 18px;
+  }
+
+  .info-hint{ 
+    border:1.5px solid rgba(59,130,246,.28); 
+    background: linear-gradient(135deg, rgba(240,249,255,.7), rgba(219,234,254,.6));
+    border-radius: 18px;
+  }
+
+  .warn-hint{ 
+    border:1.5px solid rgba(217,119,6,.28); 
+    background: linear-gradient(135deg, rgba(254,252,232,.7), rgba(254,243,199,.6));
+    border-radius: 18px;
+  }
+
+  .input-soft { 
+    background: rgba(255,255,255,.85);
+    border: 1.5px solid rgba(148,163,184,.22);
+    transition: all 0.2s ease;
+    font-size: 14px;
+  }
+
+  .input-soft:hover {
+    border-color: rgba(148,163,184,.35);
+  }
+
+  .input-soft:focus {
+    border-color: rgba(79,70,229,.6);
+    box-shadow: 
+      0 0 0 4px rgba(79,70,229,.12),
+      inset 0 0 0 1px rgba(79,70,229,.15);
+    background:#fff;
+    outline: none;
+  }
+
+  .btn-soft{
+    border:1.5px solid rgba(148,163,184,.24);
+    background: linear-gradient(135deg, rgba(248,250,252,.95), rgba(240,245,255,.95));
+    transition: all 0.2s ease;
+    font-weight: 600;
+    color: rgba(30,41,59,.85);
+  }
+
+  .btn-soft:hover{ 
+    border-color: rgba(79,70,229,.3);
+    background: linear-gradient(135deg, #fff, #f8fafc);
+    color: rgba(30,41,59,1);
+    box-shadow: 0 8px 24px -8px rgba(2,6,23,.12);
+  }
+
+  .btn-soft:active {
+    transform: scale(0.98);
+  }
+
+  .btn-primary{
+    background: linear-gradient(135deg, #4f46e5 0%, #6d28d9 100%);
+    border: 1px solid rgba(79,70,229,.4);
+    box-shadow: 
+      0 20px 65px -45px rgba(79,70,229,.8),
+      0 0 0 1px rgba(79,70,229,.2) inset;
+    transition: all 0.25s ease;
+    font-weight: 700;
+    color: white;
+  }
+
+  .btn-primary:hover{
+    background: linear-gradient(135deg, #6d28d9 0%, #7c3aed 100%);
+    box-shadow: 
+      0 28px 85px -55px rgba(79,70,229,.9),
+      0 0 0 1px rgba(79,70,229,.3) inset;
+    transform: translateY(-2px);
+  }
+
+  .btn-primary:active {
+    transform: translateY(0);
+    box-shadow: 0 8px 24px -8px rgba(79,70,229,.6);
+  }
+
+  .mini-table{ width:100%; border-collapse: collapse; font-size:13px; }
+  .mini-table th, .mini-table td{
+    padding: 12px 14px;
+    border-bottom:1px solid rgba(148,163,184,.2);
+    text-align:right;
+    vertical-align:top;
+  }
+  .mini-table th{
+    font-size:12px;
+    color: rgba(51,65,85,.75);
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    font-weight: 700;
+    background: rgba(15,23,42,.02);
+  }
+
+  .row-hover{ transition: background-color .15s ease; }
+  .row-hover:hover{ background: rgba(79,70,229,.05); }
+  .ring-picked{ background: linear-gradient(135deg, rgba(79,70,229,.12), rgba(99,102,241,.08)); }
+
+  .kbd{
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
+    font-weight: 700;
+    font-size:11px;
+    background: rgba(255,255,255,.92);
+    border:1px solid rgba(148,163,184,.35);
+    border-bottom-width:2px;
+    padding: 3px 8px;
+    border-radius: 10px;
+    color: rgba(30,41,59,.8);
+  }
+
+  .tabular-nums{ font-variant-numeric: tabular-nums; }
+
+  .custom-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+  .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+  .custom-scroll::-webkit-scrollbar-thumb { 
+    background: linear-gradient(180deg, rgba(79,70,229,.4), rgba(99,102,241,.3));
+    border-radius: 999px;
+  }
+  .custom-scroll::-webkit-scrollbar-thumb:hover { 
+    background: linear-gradient(180deg, rgba(79,70,229,.6), rgba(99,102,241,.5));
+  }
+
+  .seg{
+    display:flex;
+    flex-wrap:wrap;
+    gap: 12px;
+    align-items:center;
+  }
+
+  .seg label{
+    display:inline-flex;
+    align-items:center;
+    gap: 10px;
+    padding: 11px 16px;
+    background: linear-gradient(135deg, rgba(255,255,255,.9), rgba(248,250,252,.9));
+    border: 1.5px solid rgba(148,163,184,.24);
+    border-radius: 18px;
+    cursor:pointer;
+    user-select:none;
+    transition: all 0.2s ease;
+    font-weight: 500;
+    color: rgba(30,41,59,.85);
+  }
+
+  .seg label:hover {
+    border-color: rgba(79,70,229,.3);
+    background: linear-gradient(135deg, rgba(255,255,255,1), rgba(248,250,252,1));
+    box-shadow: 0 4px 12px -4px rgba(2,6,23,.08);
+  }
+
+  .seg input[type="radio"]:checked + span,
+  .seg input[type="checkbox"]:checked + span {
+    color: rgba(79,70,229,1);
+  }
+
+  /* Section headers with better visual hierarchy */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid rgba(79,70,229,.1);
+  }
+
+  .section-title {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+    font-size: 11px;
+    color: rgba(30,41,59,.8);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-icon {
+    width: 24px;
+    height: 24px;
+    background: linear-gradient(135deg, rgba(79,70,229,.1), rgba(99,102,241,.08));
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(79,70,229,.7);
+    font-size: 11px;
+  }
+
+  /* Card wrappers for better visual grouping */
+  .info-card {
+    background: linear-gradient(135deg, rgba(255,255,255,.85), rgba(248,250,252,.85));
+    border: 1.5px solid rgba(148,163,184,.2);
+    border-radius: 18px;
+    padding: 18px;
+    transition: all 0.2s ease;
+  }
+
+  .info-card:hover {
+    border-color: rgba(79,70,229,.2);
+    background: rgba(255,255,255,.9);
+    box-shadow: 0 8px 24px -8px rgba(2,6,23,.08);
+  }
+
+  /* Value display styling */
+  .value-display {
+    background: linear-gradient(135deg, rgba(255,255,255,.95), rgba(248,250,252,.95));
+    border: 1.5px solid rgba(148,163,184,.15);
+    border-radius: 16px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    transition: all 0.2s ease;
+  }
+
+  .value-display:hover {
+    border-color: rgba(79,70,229,.2);
+    background: rgba(255,255,255,1);
+  }
+
+  .value-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(51,65,85,.75);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .value-amount {
+    font-size: 18px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .value-amount.material-cost {
+    color: #059669;
+  }
+
+  .value-amount.labor-cost {
+    color: #4f46e5;
+  }
+
+  .value-amount.total-cost {
+    color: #6d28d9;
+  }
+
+  /* Better label styling */
+  .form-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: rgba(30,41,59,.8);
+    margin-bottom: 10px;
+  }
+
+  .form-label .required {
+    color: #ef4444;
+    margin-left: 4px;
+  }
+
+  .form-hint {
+    font-size: 12px;
+    color: rgba(100,116,139,.75);
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .form-hint::before {
+    content: '💡';
+    font-size: 10px;
+  }
+</style>
+
+<div id="propModal" class="modal-root modal-hidden">
+  <div class="modal-backdrop" data-backdrop="1"></div>
+
+  <div class="modal-wrap">
+    <div class="modal-card">
+
+      <!-- ========================= HEAD ========================= -->
+      <div class="modal-head flex items-center justify-between">
+        <div class="flex flex-col gap-4 flex-1">
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-14px bg-gradient-to-br from-indigo-500/20 to-purple-500/20 flex items-center justify-center">
+              <i class="fa-solid fa-sliders text-indigo-600 text-sm"></i>
+            </div>
+            <div>
+              <span class="text-[10px] font-extrabold tracking-[.15em] uppercase text-slate-600 block">تنظیم ویژگی</span>
+              <h3 class="text-lg font-black text-slate-950 mt-0.5" id="propTitle">—</h3>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="chip text-[11px] font-semibold px-3 py-2" id="propDatasetChip">—</span>
+            <span class="chip text-[11px] font-semibold px-3 py-2 hidden" id="propLoadingChip">
+              <i class="fa-solid fa-spinner fa-spin mr-1"></i> در حال بارگذاری…
+            </span>
+            <span class="chip text-[10px] font-mono px-3 py-2" id="propKeyChip">—</span>
+            <span class="chip text-[10px] font-mono px-3 py-2" id="propSizeChip">—</span>
+            <span class="chip text-[10px] font-mono px-3 py-2" id="propCategoryChip">—</span>
+            <span class="text-[11px] text-slate-500 ml-auto hidden md:inline-flex items-center gap-2">
+              <span class="kbd">ESC</span> بستن
+            </span>
+          </div>
+        </div>
+
+        <button type="button" id="propCloseBtn"
+                class="w-11 h-11 flex-shrink-0 rounded-xl border border-slate-200 bg-white hover:bg-red-50 hover:text-red-600 hover:border-red-300 transition-all text-slate-600 font-black text-lg">
+          ✕
+        </button>
+      </div>
+
+      <!-- ========================= BODY ========================= -->
+      <div class="modal-body custom-scroll space-y-6">
+
+        <div id="propErrorBox" class="hidden danger-hint rounded-lg px-4 py-3">
+          <div class="flex items-start gap-3">
+            <i class="fa-solid fa-circle-exclamation text-rose-600 text-lg mt-0.5 flex-shrink-0"></i>
+            <div class="text-xs font-bold text-rose-700" id="propErrorText">خطا</div>
+          </div>
+        </div>
+
+        <div id="propWarnBox" class="hidden warn-hint rounded-lg px-4 py-3">
+          <div class="flex items-start gap-3">
+            <i class="fa-solid fa-triangle-exclamation text-amber-600 text-lg mt-0.5 flex-shrink-0"></i>
+            <div class="text-xs font-bold text-amber-800" id="propWarnText">هشدار</div>
+          </div>
+        </div>
+
+        <div id="propInfoBox" class="hidden info-hint rounded-lg px-4 py-3">
+          <div class="flex items-start gap-3">
+            <i class="fa-solid fa-circle-info text-blue-600 text-lg mt-0.5 flex-shrink-0"></i>
+            <div class="text-xs font-bold text-blue-700" id="propInfoText">در حال دریافت…</div>
+          </div>
+        </div>
+
+        <!-- =========================================================
+             ✅ PIPE / PROFILE SECTION
+             ========================================================= -->
+        <div id="pipeSection" class="space-y-6">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="form-label">طول <span class="required">*</span></label>
+              <input id="propLengthMm" type="number" data-numfmt="1" min="0" step="1" placeholder="مثلاً: 3500"
+                     class="w-full input-soft rounded-lg px-4 py-3 text-sm font-semibold outline-none">
+              <div class="form-hint">برحسب میلی‌متر</div>
+            </div>
+
+            <div>
+              <label class="form-label">وزن هر متر</label>
+              <input id="propWeightPerM" type="number" data-numfmt="1" min="0" step="0.001" placeholder="از دیتاست"
+                     class="w-full input-soft rounded-lg px-4 py-3 text-sm font-semibold outline-none">
+              <div class="form-hint">kg/m</div>
+            </div>
+
+            <div>
+              <label class="form-label">قیمت کیلو</label>
+              <input id="propPricePerKg" type="number" data-numfmt="1" min="0" step="1" placeholder="از دیتاست"
+                     class="w-full input-soft rounded-lg px-4 py-3 text-sm font-semibold outline-none">
+              <div class="form-hint">ریال/kg</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <div class="form-label mb-3">پیش‌نمایش وزن</div>
+              <div class="value-display">
+                <span class="value-label">وزن کل</span>
+                <span class="value-amount" id="propWeightTotal">—</span>
+              </div>
+            </div>
+            <div>
+              <div class="form-label mb-3">قیمت مواد</div>
+              <div class="value-display">
+                <span class="value-label">جمع مواد</span>
+                <span class="value-amount material-cost" id="propMaterialCost">—</span>
+              </div>
+            </div>
+            <div>
+              <div class="form-label mb-3">جمع با اجرت</div>
+              <div class="value-display">
+                <span class="value-label">مواد + اجرت</span>
+                <span class="value-amount total-cost" id="propTotalWithWage">—</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="info-card">
+            <div class="section-header">
+              <div class="section-title">
+                <div class="section-icon">⚙</div>
+                عملیات
+              </div>
+              <div class="text-[11px] text-slate-500 font-mono" id="opsRuleHint">—</div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <label id="opBendWrap" class="flex items-center gap-3 bg-white/80 border border-slate-200 rounded-lg px-4 py-3 cursor-pointer hover:border-indigo-300 hover:bg-indigo-50/40 transition-all">
+                <input type="checkbox" id="opBend" class="w-5 h-5 rounded accent-indigo-600">
+                <span class="text-sm font-semibold text-slate-900">خم‌کاری</span>
+                <span id="opBendHint" class="text-[11px] text-slate-500 ml-auto">—</span>
+              </label>
+
+              <label id="opForgingWrap" class="flex items-center gap-3 bg-white/80 border border-slate-200 rounded-lg px-4 py-3 cursor-pointer hover:border-indigo-300 hover:bg-indigo-50/40 transition-all">
+                <input type="checkbox" id="opForging" class="w-5 h-5 rounded accent-indigo-600">
+                <span class="text-sm font-semibold text-slate-900">فرفورژه</span>
+                <span id="opForgingHint" class="text-[11px] text-slate-500 ml-auto">—</span>
+              </label>
+
+              <label id="opFormingWrap" class="flex items-center gap-3 bg-white/80 border border-slate-200 rounded-lg px-4 py-3 cursor-pointer hover:border-indigo-300 hover:bg-indigo-50/40 transition-all">
+                <input type="checkbox" id="opForming" class="w-5 h-5 rounded accent-indigo-600">
+                <span class="text-sm font-semibold text-slate-900">فورمینگ</span>
+                <span id="opFormingHint" class="text-[11px] text-slate-500 ml-auto">—</span>
+              </label>
+
+              <label id="opBracketWrap" class="flex items-center gap-3 bg-white/80 border border-slate-200 rounded-lg px-4 py-3 cursor-pointer hover:border-indigo-300 hover:bg-indigo-50/40 transition-all">
+                <input type="checkbox" id="opBracket" class="w-5 h-5 rounded accent-indigo-600">
+                <span class="text-sm font-semibold text-slate-900">براکت</span>
+                <span class="text-[11px] text-slate-500 ml-auto">مجاز</span>
+              </label>
+
+              <label id="opCutWrap" class="hidden flex items-center gap-3 bg-white/80 border border-slate-200 rounded-lg px-4 py-3 cursor-pointer hover:border-indigo-300 hover:bg-indigo-50/40 transition-all">
+                <input type="checkbox" id="opCut" class="w-5 h-5 rounded accent-indigo-600">
+                <span class="text-sm font-semibold text-slate-900">برش</span>
+                <span id="opCutHint" class="text-[11px] text-slate-500 ml-auto">مجاز</span>
+              </label>
+            </div>
+
+            <div id="bracketScopeWrap" class="hidden mt-4 bg-white/80 border border-slate-200 rounded-lg p-4">
+              <div class="form-label mb-3">نوع براکت</div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+                <label class="flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 hover:border-indigo-300 cursor-pointer">
+                  <input id="bracketScopeFull" type="radio" name="bracketScope" value="full" class="accent-indigo-600" checked>
+                  <span class="text-xs font-semibold text-slate-900">تمام لوله</span>
+                </label>
+                <label class="flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 hover:border-indigo-300 cursor-pointer">
+                  <input id="bracketScopeOneThird" type="radio" name="bracketScope" value="one_third" class="accent-indigo-600">
+                  <span class="text-xs font-semibold text-slate-900">یک‌سوم لوله</span>
+                </label>
+                <label class="flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 hover:border-indigo-300 cursor-pointer">
+                  <input id="bracketScopeTwoOneThird" type="radio" name="bracketScope" value="two_one_third" class="accent-indigo-600">
+                  <span class="text-xs font-semibold text-slate-900">دو تا یک‌سوم (0.75)</span>
+                </label>
+              </div>
+              <div class="form-hint text-[10px] mt-2">این انتخاب فقط وزن/هزینه مواد لوله را تغییر می‌دهد. اجرت براکت جداگانه باقی می‌ماند.</div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
+              <div id="wageBendWrap" class="bg-white/80 border border-slate-200 rounded-lg p-4">
+                <div class="form-label mb-3">اجرت خم‌کاری</div>
+                <input id="wageBend" type="number" data-numfmt="1" min="0" step="1" placeholder="ریال"
+                       class="w-full input-soft rounded-lg px-3 py-2 text-xs font-semibold outline-none">
+                <div class="form-hint text-[10px]">برای هر عدد</div>
+              </div>
+
+              <div id="wageForgingWrap" class="bg-white/80 border border-slate-200 rounded-lg p-4">
+                <div class="form-label mb-3">اجرت فرفورژه</div>
+                <input id="wageForging" type="number" data-numfmt="1" min="0" step="1" placeholder="ریال"
+                       class="w-full input-soft rounded-lg px-3 py-2 text-xs font-semibold outline-none">
+                <div class="form-hint text-[10px]">برای هر عدد</div>
+              </div>
+
+              <div id="wageFormingWrap" class="bg-white/80 border border-slate-200 rounded-lg p-4">
+                <div class="form-label mb-3">ضریب فورمینگ</div>
+                <input id="wageForming" type="number" data-numfmt="1" min="0" step="0.01" placeholder="مثلاً: 1.1"
+                       class="w-full input-soft rounded-lg px-3 py-2 text-xs font-semibold outline-none">
+                <div class="form-hint text-[10px]">ضریب قیمت هر کیلو (1.1 = +10%)</div>
+              </div>
+
+              <div id="wageBracketWrap" class="bg-white/80 border border-slate-200 rounded-lg p-4">
+                <div class="form-label mb-3">اجرت براکت</div>
+                <input id="wageBracket" type="number" data-numfmt="1" min="0" step="1" placeholder="ریال"
+                       class="w-full input-soft rounded-lg px-3 py-2 text-xs font-semibold outline-none">
+                <div class="form-hint text-[10px]">برای هر عدد</div>
+              </div>
+
+              <div id="wageCutWrap" class="hidden bg-white/80 border border-slate-200 rounded-lg p-4">
+                <div class="form-label mb-3">اجرت برش</div>
+                <input id="wageCut" type="number" data-numfmt="1" min="0" step="1" placeholder="ریال"
+                       class="w-full input-soft rounded-lg px-3 py-2 text-xs font-semibold outline-none">
+                <div class="form-hint text-[10px]">برای هر عدد</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- =========================================================
+             ✅ RING SECTION (legacy optional)
+             ========================================================= -->
+        <div id="ringSection" class="hidden space-y-5">
+          <div class="p-4 rounded-2xl border border-slate-300/70 bg-white/70">
+            <div class="flex items-center justify-between mb-3">
+              <div class="text-[11px] font-extrabold tracking-[.12em] uppercase text-slate-600">Ring Sheet</div>
+              <span class="chip text-[10px] font-mono px-2 py-1" id="ringSelectedChip">ورق: —</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+              <div class="md:col-span-8">
+                <input id="ringSheetSearchInput" type="text" placeholder="جستجوی ورق… (نام/کد)"
+                       class="w-full input-soft rounded-2xl px-4 py-3 text-sm font-bold outline-none">
+              </div>
+              <div class="md:col-span-4">
+                <div class="chip text-[10px] font-mono px-3 py-3 text-center border border-slate-300/70" id="ringSheetMetaChip">—</div>
+              </div>
+            </div>
+
+            <div class="mt-4 rounded-2xl border border-slate-300/70 bg-white/80 overflow-hidden">
+              <div class="px-4 py-3 border-b border-slate-300/60 bg-slate-50/80 flex items-center justify-between">
+                <div class="text-xs font-black text-slate-900">نتایج ورق</div>
+                <div class="text-[10px] font-mono text-slate-600">click to select</div>
+              </div>
+
+              <div class="max-h-[360px] overflow-y-auto custom-scroll">
+                <table class="mini-table">
+                  <thead>
+                    <tr>
+                      <th>شرح ورق</th>
+                      <th class="text-left">کلید</th>
+                      <th class="text-left">فی</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ringSheetResultsTbody">
+                    <tr><td colspan="3" class="py-12 text-center text-xs text-slate-600">در حال بارگذاری…</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="mt-3 text-[11px] text-slate-600 leading-6">
+              این بخش فقط برای سازگاری Legacy است. اگر API رینگ وجود نداشته باشد، ذخیره انجام نمی‌شود.
+            </div>
+          </div>
+        </div>
+
+	        <!-- =========================================================
+	             ✅ SHEET SECTION (NEW)
+	             ========================================================= -->
+	        <div id="sheetSection" class="hidden space-y-5">
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+            <div class="md:col-span-3">
+              <label class="block text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">
+                تعداد <span class="text-rose-600">*</span>
+              </label>
+              <input id="sheetQty" type="number" data-numfmt="1" min="0" step="1" placeholder="مثلاً: 2"
+                     class="w-full input-soft rounded-2xl px-4 py-3 text-sm font-bold outline-none">
+            </div>
+
+            <div class="md:col-span-3">
+              <label class="block text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">
+                طول ورق (mm) <span class="text-rose-600">*</span>
+              </label>
+              <input id="sheetLenMm" type="number" data-numfmt="1" min="0" step="1" placeholder="مثلاً: 600"
+                     class="w-full input-soft rounded-2xl px-4 py-3 text-sm font-bold outline-none">
+            </div>
+
+            <div class="md:col-span-3">
+              <label class="block text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">
+                عرض ورق (mm) <span class="text-rose-600">*</span>
+              </label>
+              <input id="sheetWMm" type="number" data-numfmt="1" min="0" step="1" placeholder="مثلاً: 250"
+                     class="w-full input-soft rounded-2xl px-4 py-3 text-sm font-bold outline-none">
+            </div>
+
+            <div class="md:col-span-3">
+              <label class="block text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">
+                ضخامت (mm) <span class="text-rose-600">*</span>
+              </label>
+              <input id="sheetThicknessMm" type="number" data-numfmt="1" min="0" step="0.1" placeholder="مثلاً: 3"
+                     class="w-full input-soft rounded-2xl px-4 py-3 text-sm font-bold outline-none">
+              <div class="text-[10px] text-slate-600 mt-1">ضخامت از دیتاست خوانده نمی‌شود.</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+            <div class="md:col-span-4">
+              <label class="block text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">
+                قیمت هر کیلو (ریال/kg) <span class="text-rose-600">*</span>
+              </label>
+              <input id="sheetPricePerKg" type="number" data-numfmt="1" min="0" step="1" placeholder="از دیتاست"
+                     class="w-full input-soft rounded-2xl px-4 py-3 text-sm font-bold outline-none">
+              <div class="text-[10px] text-slate-600 mt-1">قابل ویرایش است.</div>
+            </div>
+
+            <div class="md:col-span-8">
+              <div class="text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">نوع قطعه ورقی</div>
+              <div class="seg">
+                <label><input type="radio" name="sheetPartType" value="ring"> <span class="text-xs font-black text-slate-900">رینگ</span></label>
+                <label><input type="radio" name="sheetPartType" value="gusset"> <span class="text-xs font-black text-slate-900">لچکی</span></label>
+                <label><input type="radio" name="sheetPartType" value="plate"> <span class="text-xs font-black text-slate-900">پلیت</span></label>
+                <label><input type="radio" name="sheetPartType" value="punch"> <span class="text-xs font-black text-slate-900">پانچ</span></label>
+                <label><input type="radio" name="sheetPartType" value="other"> <span class="text-xs font-black text-slate-900">سایر</span></label>
+              </div>
+
+              <div class="mt-3 grid grid-cols-1 md:grid-cols-12 gap-3">
+                <div class="md:col-span-6">
+                  <label class="block text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">
+                    نام/عنوان قطعه (اختیاری)
+                  </label>
+                  <input id="sheetPartName" type="text" placeholder="مثلاً: براکت نگهدارنده / پلیت پایه / ..."
+                         class="w-full input-soft rounded-2xl px-4 py-3 text-sm font-bold outline-none">
+                </div>
+
+                <div class="md:col-span-6">
+                  <label class="inline-flex items-center gap-2 mt-6 cursor-pointer select-none">
+                    <input type="checkbox" id="sheetDescEnabled" class="w-4 h-4">
+                    <span class="text-xs font-black text-slate-900">افزودن توضیحات</span>
+                  </label>
+
+                  <input id="sheetDescText" type="text" placeholder="توضیح (اختیاری)"
+                         class="w-full input-soft rounded-2xl px-4 py-3 text-sm outline-none mt-2 hidden">
+                </div>
+              </div>
+            </div>
+          </div>
+
+	          <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+	            <div class="md:col-span-3">
+	              <div class="text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">پیش‌نمایش وزن</div>
+	              <div class="bg-white/90 border border-slate-300/70 rounded-2xl px-4 py-3 flex items-baseline justify-between">
+	                <span class="text-xs font-bold text-slate-600">وزن کل</span>
+	                <span class="text-lg font-black font-mono text-slate-950 tabular-nums" id="sheetWeightTotal">—</span>
+	              </div>
+	              <div class="text-[10px] text-slate-600 mt-1" id="sheetDensityHint">چگالی: 7900 kg/m³</div>
+	            </div>
+
+	            <div class="md:col-span-3">
+	              <div class="text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">قیمت مواد (ورق)</div>
+	              <div class="bg-white/90 border border-slate-300/70 rounded-2xl px-4 py-3 flex items-baseline justify-between">
+	                <span class="text-xs font-bold text-slate-600">جمع مواد</span>
+	                <span class="text-lg font-black font-mono text-emerald-700 tabular-nums" id="sheetMaterialCost">—</span>
+	              </div>
+	            </div>
+
+	            <div class="md:col-span-3">
+	              <div class="text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">هزینه لیزر</div>
+	              <div class="bg-white/90 border border-slate-300/70 rounded-2xl px-4 py-3 flex items-baseline justify-between">
+	                <span class="text-xs font-bold text-slate-600">جمع لیزر</span>
+	                <span class="text-lg font-black font-mono text-indigo-800 tabular-nums" id="sheetLaserCost">—</span>
+	              </div>
+	              <div class="text-[10px] text-slate-600 mt-1" id="sheetLaserHint">—</div>
+	            </div>
+
+	            <div class="md:col-span-3">
+	              <div class="text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">عملیات ورق</div>
+	              <div class="bg-white/90 border border-slate-300/70 rounded-2xl px-4 py-3 flex items-baseline justify-between">
+	                <span class="text-xs font-bold text-slate-600">جمع عملیات</span>
+	                <span class="text-lg font-black font-mono text-amber-700 tabular-nums" id="sheetOpsCost">—</span>
+	              </div>
+	              <div class="text-[10px] text-slate-600 mt-1" id="sheetOpsHint">—</div>
+	            </div>
+	          </div>
+
+	          <div class="p-4 rounded-2xl border border-slate-300/70 bg-white/70">
+	            <div class="flex items-center justify-between mb-3">
+	              <div class="text-[11px] font-extrabold tracking-[.12em] uppercase text-slate-600">Laser Inputs</div>
+	              <div class="text-[10px] text-slate-600 font-mono">
+	                لیفت ثابت + متر: (نرخ ۱mm × ضخامت)
+	              </div>
+	            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+              <div class="md:col-span-6">
+                <label class="block text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">
+                  تعداد لیفت
+                </label>
+                <input id="sheetLaserLifts" type="number" data-numfmt="1" min="0" step="1" placeholder="مثلاً: 10"
+                       class="w-full input-soft rounded-2xl px-4 py-3 text-sm font-bold outline-none">
+                <div class="text-[10px] text-slate-600 mt-1">هزینه: lifts × lift_fee × qty</div>
+              </div>
+
+              <div class="md:col-span-6">
+                <label class="block text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">
+                  متر لیزر (m)
+                </label>
+                <input id="sheetLaserMeters" type="number" data-numfmt="1" min="0" step="0.01" placeholder="مثلاً: 3.25"
+                       class="w-full input-soft rounded-2xl px-4 py-3 text-sm font-bold outline-none">
+                <div class="text-[10px] text-slate-600 mt-1">هزینه: meters × (rate_1mm × thickness) × qty</div>
+              </div>
+	            </div>
+	          </div>
+
+	          <div class="p-4 rounded-2xl border border-slate-300/70 bg-white/70">
+	            <div class="flex items-center justify-between mb-3">
+	              <div class="text-[11px] font-extrabold tracking-[.12em] uppercase text-slate-600">Sheet Ops</div>
+	              <div class="text-[10px] text-slate-600 font-mono">پرس (ضرب) + خم (نوع/روش)</div>
+	            </div>
+
+	            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+	              <div class="md:col-span-4">
+	                <label class="block text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">
+	                  پرس
+	                </label>
+	                <label class="inline-flex items-center gap-2 cursor-pointer select-none mb-2">
+	                  <input id="sheetPressEnabled" type="checkbox" class="w-4 h-4">
+	                  <span class="text-xs font-black text-slate-900">فعال</span>
+	                </label>
+	                <input id="sheetPressHits" type="number" data-numfmt="1" min="0" step="1" placeholder="تعداد ضرب"
+	                       class="w-full input-soft rounded-2xl px-4 py-3 text-sm font-bold outline-none">
+	                <div class="text-[10px] text-slate-600 mt-1" id="sheetPressRateHint">نرخ: —</div>
+	              </div>
+
+	              <div class="md:col-span-8">
+	                <label class="block text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">
+	                  خم
+	                </label>
+
+	                <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+	                  <div class="md:col-span-3">
+	                    <label class="inline-flex items-center gap-2 cursor-pointer select-none mt-2">
+	                      <input id="sheetBendEnabled" type="checkbox" class="w-4 h-4">
+	                      <span class="text-xs font-black text-slate-900">فعال</span>
+	                    </label>
+	                  </div>
+	                  <div class="md:col-span-3">
+	                    <select id="sheetBendSize"
+	                            class="w-full input-soft rounded-2xl px-4 py-3 text-sm font-bold outline-none cursor-pointer">
+	                      <option value="small">خم کوچک</option>
+	                      <option value="big">خم بزرگ</option>
+	                    </select>
+	                  </div>
+	                  <div class="md:col-span-3">
+	                    <select id="sheetBendMethod"
+	                            class="w-full input-soft rounded-2xl px-4 py-3 text-sm font-bold outline-none cursor-pointer">
+	                      <option value="brake">برک</option>
+	                      <option value="manual">دستی</option>
+	                    </select>
+	                  </div>
+	                  <div class="md:col-span-3">
+	                    <input id="sheetBendHits" type="number" data-numfmt="1" min="0" step="1" placeholder="تعداد"
+	                           class="w-full input-soft rounded-2xl px-4 py-3 text-sm font-bold outline-none">
+	                  </div>
+	                </div>
+
+	                <div class="text-[10px] text-slate-600 mt-2" id="sheetBendRateHint">نرخ: —</div>
+	              </div>
+	            </div>
+	          </div>
+
+	        </div>
+	      </div>
+
+      <!-- ========================= FOOT ========================= -->
+      <div class="modal-foot gap-4">
+        <button type="button" id="propCancelBtn"
+                class="btn-soft px-6 py-3 rounded-lg text-slate-700 font-bold text-sm flex items-center gap-2">
+          <i class="fa-solid fa-arrow-left"></i>
+          انصراف
+        </button>
+
+        <button type="button" id="propSaveBtn"
+                class="btn-primary px-8 py-3 rounded-lg text-white font-bold text-sm flex items-center gap-2">
+          <i class="fa-solid fa-check"></i>
+          ذخیره
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  // ================================
+  // ✅ CONFIG
+  // ================================
+  const ITEM_DETAIL_URL = "/user/api/item_detail";              // GET ?dataset_key=...&item_key=...
+  const RING_SHEET_DATASET_KEY = "sheet";                       // legacy ring sheet dataset
+  const API_RING_SET_SHEET = "/user/api/ring/sheet/set";        // legacy endpoint (may not exist)
+  const DEFAULT_DENSITY = 7900;
+
+  // ================================
+  // ✅ DOM
+  // ================================
+  const propModal = document.getElementById("propModal");
+  const propCloseBtn = document.getElementById("propCloseBtn");
+  const propCancelBtn = document.getElementById("propCancelBtn");
+  const propSaveBtn = document.getElementById("propSaveBtn");
+
+  const propTitle = document.getElementById("propTitle");
+  const propDatasetChip = document.getElementById("propDatasetChip");
+  const propKeyChip = document.getElementById("propKeyChip");
+  const propSizeChip = document.getElementById("propSizeChip");
+  const propCategoryChip = document.getElementById("propCategoryChip");
+  const propLoadingChip = document.getElementById("propLoadingChip");
+
+  const propErrorBox = document.getElementById("propErrorBox");
+  const propErrorText = document.getElementById("propErrorText");
+  const propWarnBox = document.getElementById("propWarnBox");
+  const propWarnText = document.getElementById("propWarnText");
+
+  const propInfoBox = document.getElementById("propInfoBox");
+  const propInfoText = document.getElementById("propInfoText");
+
+  const pipeSection = document.getElementById("pipeSection");
+  const ringSection = document.getElementById("ringSection");
+  const sheetSection = document.getElementById("sheetSection");
+
+  // pipe/profile fields
+  const propLengthMm = document.getElementById("propLengthMm");
+  const propWeightPerM = document.getElementById("propWeightPerM");
+  const propPricePerKg = document.getElementById("propPricePerKg");
+
+  const propWeightTotal = document.getElementById("propWeightTotal");
+  const propMaterialCost = document.getElementById("propMaterialCost");
+  const propTotalWithWage = document.getElementById("propTotalWithWage");
+
+  const opsRuleHint = document.getElementById("opsRuleHint");
+
+  const opBendWrap = document.getElementById("opBendWrap");
+  const opForgingWrap = document.getElementById("opForgingWrap");
+  const opFormingWrap = document.getElementById("opFormingWrap");
+  const opBracketWrap = document.getElementById("opBracketWrap");
+  const opCutWrap = document.getElementById("opCutWrap");
+
+  const opBend = document.getElementById("opBend");
+  const opForging = document.getElementById("opForging");
+  const opForming = document.getElementById("opForming");
+  const opBracket = document.getElementById("opBracket");
+  const opCut = document.getElementById("opCut");
+
+  const opBendHint = document.getElementById("opBendHint");
+  const opForgingHint = document.getElementById("opForgingHint");
+  const opFormingHint = document.getElementById("opFormingHint");
+  const opCutHint = document.getElementById("opCutHint");
+  const bracketScopeWrap = document.getElementById("bracketScopeWrap");
+  const bracketScopeFull = document.getElementById("bracketScopeFull");
+  const bracketScopeOneThird = document.getElementById("bracketScopeOneThird");
+  const bracketScopeTwoOneThird = document.getElementById("bracketScopeTwoOneThird");
+
+  const wageBendWrap = document.getElementById("wageBendWrap");
+  const wageForgingWrap = document.getElementById("wageForgingWrap");
+  const wageFormingWrap = document.getElementById("wageFormingWrap");
+  const wageBracketWrap = document.getElementById("wageBracketWrap");
+  const wageCutWrap = document.getElementById("wageCutWrap");
+
+  const wageBend = document.getElementById("wageBend");
+  const wageForging = document.getElementById("wageForging");
+  const wageForming = document.getElementById("wageForming");
+  const wageBracket = document.getElementById("wageBracket");
+  const wageCut = document.getElementById("wageCut");
+
+  // ring fields (legacy)
+  const ringSelectedChip = document.getElementById("ringSelectedChip");
+  const ringSheetSearchInput = document.getElementById("ringSheetSearchInput");
+  const ringSheetMetaChip = document.getElementById("ringSheetMetaChip");
+  const ringSheetResultsTbody = document.getElementById("ringSheetResultsTbody");
+
+  // sheet fields (new)
+  const sheetQty = document.getElementById("sheetQty");
+  const sheetLenMm = document.getElementById("sheetLenMm");
+  const sheetWMm = document.getElementById("sheetWMm");
+  const sheetThicknessMm = document.getElementById("sheetThicknessMm");
+  const sheetPricePerKg = document.getElementById("sheetPricePerKg");
+
+  const sheetPartName = document.getElementById("sheetPartName");
+  const sheetDescEnabled = document.getElementById("sheetDescEnabled");
+  const sheetDescText = document.getElementById("sheetDescText");
+
+  const sheetWeightTotal = document.getElementById("sheetWeightTotal");
+  const sheetMaterialCost = document.getElementById("sheetMaterialCost");
+  const sheetLaserCost = document.getElementById("sheetLaserCost");
+  const sheetLaserHint = document.getElementById("sheetLaserHint");
+  const sheetDensityHint = document.getElementById("sheetDensityHint");
+  const sheetOpsCost = document.getElementById("sheetOpsCost");
+  const sheetOpsHint = document.getElementById("sheetOpsHint");
+
+  const sheetLaserLifts = document.getElementById("sheetLaserLifts");
+  const sheetLaserMeters = document.getElementById("sheetLaserMeters");
+
+  // sheet ops
+  const sheetPressEnabled = document.getElementById("sheetPressEnabled");
+  const sheetPressHits = document.getElementById("sheetPressHits");
+  const sheetPressRateHint = document.getElementById("sheetPressRateHint");
+
+  const sheetBendEnabled = document.getElementById("sheetBendEnabled");
+  const sheetBendSize = document.getElementById("sheetBendSize");
+  const sheetBendMethod = document.getElementById("sheetBendMethod");
+  const sheetBendHits = document.getElementById("sheetBendHits");
+  const sheetBendRateHint = document.getElementById("sheetBendRateHint");
+
+  // ================================
+  // ✅ State
+  // ================================
+  const MODE = { PIPE: "pipe", PROFILE: "profile", RING: "ring", SHEET: "sheet" };
+  let currentMode = MODE.PIPE;
+
+  let currentLine = null;
+  let currentFetchAbort = null;
+
+  const ringState = {
+    productId: (window.__PRODUCT_ID__ || ""),
+    sheet_item_key: "",
+    sheet_item_name: "",
+  };
+
+  const ringSheetCatalog = {
+    loaded: false,
+    loading: false,
+    items: [],
+    pickedKey: "",
+  };
+
+  // canonical settings passed from custom_product.html
+  const sheetState = {
+    productId: (window.__PRODUCT_ID__ || ""),
+    settings: null,
+  };
+
+  // ================================
+  // ✅ Utils
+  // ================================
+  function safeStr(x) { return (x === null || x === undefined) ? "" : String(x); }
+
+  const DIGIT_MAP = {
+    "۰": "0", "۱": "1", "۲": "2", "۳": "3", "۴": "4", "۵": "5", "۶": "6", "۷": "7", "۸": "8", "۹": "9",
+    "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4", "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9",
+  };
+
+  function toLatinDigits(str) {
+    return String(str || "").replace(/[۰-۹٠-٩]/g, (d) => DIGIT_MAP[d] || d);
+  }
+
+  function sanitizeNumericString(raw, { allowDecimal = true, allowNegative = true } = {}) {
+    let s = toLatinDigits(raw).replace(/,/g, "").trim();
+    if (!s) return "";
+    let out = "";
+    let hasDot = false;
+    let hasSign = false;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (ch >= "0" && ch <= "9") {
+        out += ch;
+        continue;
+      }
+      if (allowDecimal && ch === "." && !hasDot) {
+        out += ".";
+        hasDot = true;
+        continue;
+      }
+      if (allowNegative && ch === "-" && !hasSign && out.length === 0) {
+        out += "-";
+        hasSign = true;
+      }
+    }
+    return out;
+  }
+
+  function num(x, d = 0) {
+    if (typeof x === "number") return Number.isFinite(x) ? x : d;
+    const cleaned = sanitizeNumericString(x, { allowDecimal: true, allowNegative: true });
+    const n = Number(cleaned);
+    return Number.isFinite(n) ? n : d;
+  }
+
+  function formatNum(n) {
+    const v = num(n, 0);
+    const s = String(v);
+    const parts = s.split(".");
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return parts.join(".");
+  }
+
+  function showError(msg) {
+    propErrorText.textContent = msg || "خطا";
+    propErrorBox.classList.remove("hidden");
+  }
+  function clearError() {
+    propErrorBox.classList.add("hidden");
+    propErrorText.textContent = "";
+  }
+  function showWarn(msg){
+    propWarnText.textContent = msg || "هشدار";
+    propWarnBox.classList.remove("hidden");
+  }
+  function clearWarn(){
+    propWarnBox.classList.add("hidden");
+    propWarnText.textContent = "";
+  }
+
+  function setLoading(isOn, msg) {
+    if (isOn) {
+      propLoadingChip.classList.remove("hidden");
+      propInfoBox.classList.remove("hidden");
+      propInfoText.textContent = msg || "در حال دریافت…";
+    } else {
+      propLoadingChip.classList.add("hidden");
+      propInfoBox.classList.add("hidden");
+      propInfoText.textContent = "";
+    }
+  }
+
+  function escHtml(s){
+    return String(s ?? "")
+      .replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
+      .replaceAll('"',"&quot;").replaceAll("'","&#39;");
+  }
+
+  // ================================
+  // ✅ Modal open/close
+  // ================================
+  function openModal() {
+    propModal.classList.remove("modal-hidden");
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeModal() {
+    propModal.classList.add("modal-hidden");
+    document.documentElement.style.overflow = "";
+    document.body.style.overflow = "";
+
+    currentLine = null;
+    clearError();
+    clearWarn();
+    setLoading(false);
+
+    if (currentFetchAbort) {
+      try { currentFetchAbort.abort(); } catch {}
+      currentFetchAbort = null;
+    }
+  }
+
+  if (propCloseBtn) propCloseBtn.addEventListener("click", closeModal);
+  if (propCancelBtn) propCancelBtn.addEventListener("click", closeModal);
+
+  if (propModal) {
+    propModal.addEventListener("mousedown", (e) => {
+      const isBackdrop = e.target && (e.target.dataset && e.target.dataset.backdrop === "1");
+      if (isBackdrop) closeModal();
+    });
+  }
+
+  // ================================
+  // ✅ Mode switch
+  // ================================
+  function setMode(mode) {
+    currentMode = mode;
+
+    pipeSection.classList.add("hidden");
+    ringSection.classList.add("hidden");
+    sheetSection.classList.add("hidden");
+
+    if (mode === MODE.PIPE || mode === MODE.PROFILE) {
+      pipeSection.classList.remove("hidden");
+
+      // toggle ops UI
+      if (mode === MODE.PIPE) {
+        if (opsRuleHint) opsRuleHint.textContent = "قوانین: OD<200 خم، OD<150 فرفورژه، براکت همه";
+        opForgingWrap.classList.remove("hidden");
+        opBracketWrap.classList.remove("hidden");
+        wageForgingWrap.classList.remove("hidden");
+        wageBracketWrap.classList.remove("hidden");
+
+        opCutWrap.classList.add("hidden");
+        wageCutWrap.classList.add("hidden");
+      } else {
+        if (opsRuleHint) opsRuleHint.textContent = "پروفیل: فقط خم و برش";
+        opForgingWrap.classList.add("hidden");
+        opBracketWrap.classList.add("hidden");
+        wageForgingWrap.classList.add("hidden");
+        wageBracketWrap.classList.add("hidden");
+
+        opCutWrap.classList.remove("hidden");
+        wageCutWrap.classList.remove("hidden");
+      }
+
+      propSaveBtn.innerHTML = `ذخیره <i class="fa-solid fa-check"></i>`;
+      return;
+    }
+
+    if (mode === MODE.RING) {
+      ringSection.classList.remove("hidden");
+      propSaveBtn.innerHTML = `ثبت ورق رینگ <i class="fa-solid fa-check"></i>`;
+      return;
+    }
+
+    if (mode === MODE.SHEET) {
+      sheetSection.classList.remove("hidden");
+      propSaveBtn.innerHTML = `ثبت پراپرتیز ورق <i class="fa-solid fa-check"></i>`;
+      return;
+    }
+  }
+
+  // ================================
+  // ✅ PIPE/PROFILE logic
+  // ================================
+  function pipeAllowedOps(outerDmm) {
+    const od = num(outerDmm, NaN);
+    if (!Number.isFinite(od)) return { bend: false, forging: false, bracket: true };
+    return { bend: od < 200, forging: od < 150, bracket: true };
+  }
+
+  function profileAllowedOps() {
+    return { bend: true, cut: true };
+  }
+
+  function normalizeBracketScope(raw) {
+    const v = safeStr(raw).trim().toLowerCase();
+    if (v === "one_third") return "one_third";
+    if (v === "two_one_third") return "two_one_third";
+    return "full";
+  }
+
+  function getBracketScopeWeightFactor(scope) {
+    const normalized = normalizeBracketScope(scope);
+    if (normalized === "one_third") return (1 / 3);
+    if (normalized === "two_one_third") return 0.75;
+    return 1;
+  }
+
+  function setBracketScopeUI(scope) {
+    const normalized = normalizeBracketScope(scope);
+    if (bracketScopeFull) bracketScopeFull.checked = normalized === "full";
+    if (bracketScopeOneThird) bracketScopeOneThird.checked = normalized === "one_third";
+    if (bracketScopeTwoOneThird) bracketScopeTwoOneThird.checked = normalized === "two_one_third";
+  }
+
+  function getBracketScopeUI() {
+    if (bracketScopeOneThird && bracketScopeOneThird.checked) return "one_third";
+    if (bracketScopeTwoOneThird && bracketScopeTwoOneThird.checked) return "two_one_third";
+    return "full";
+  }
+
+  function refreshBracketScopeUI() {
+    const shouldShow = (
+      currentMode === MODE.PIPE &&
+      !!opBracket &&
+      !opBracket.disabled &&
+      !!opBracket.checked
+    );
+    if (bracketScopeWrap) {
+      if (shouldShow) bracketScopeWrap.classList.remove("hidden");
+      else bracketScopeWrap.classList.add("hidden");
+    }
+  }
+
+  function applyOpsAvailability(line) {
+    if (currentMode === MODE.PIPE) {
+      const allowed = pipeAllowedOps(line.outer_d_mm);
+
+      opBend.disabled = !allowed.bend;
+      opForging.disabled = !allowed.forging;
+      opBracket.disabled = !allowed.bracket;
+
+      if (opBendHint) opBendHint.textContent = allowed.bend ? "مجاز" : "غیرمجاز";
+      if (opForgingHint) opForgingHint.textContent = allowed.forging ? "مجاز" : "غیرمجاز";
+
+      if (opBend.disabled) opBend.checked = false;
+      if (opForging.disabled) opForging.checked = false;
+      if (opBracket.disabled) opBracket.checked = false;
+      refreshBracketScopeUI();
+
+      return;
+    }
+
+    // PROFILE
+    const allowed = profileAllowedOps();
+
+    opBend.disabled = !allowed.bend;
+    opCut.disabled = !allowed.cut;
+
+    if (opBendHint) opBendHint.textContent = allowed.bend ? "مجاز" : "غیرمجاز";
+    if (opCutHint) opCutHint.textContent = allowed.cut ? "مجاز" : "غیرمجاز";
+
+    if (opBend.disabled) opBend.checked = false;
+    if (opCut.disabled) opCut.checked = false;
+    refreshBracketScopeUI();
+  }
+
+  function previewPipeOrProfile() {
+    if (!currentLine) return;
+
+    const qty = Math.max(0, num(currentLine.qty, 0));
+    const Lmm = num(propLengthMm.value, 0);
+    const wpm = num(propWeightPerM.value, 0);
+    let ppk = num(propPricePerKg.value, 0);
+
+    // Apply forming coefficient if enabled
+    if (currentMode === MODE.PIPE && opForming && opForming.checked) {
+      const formingCoeff = Math.max(0, num(wageForming ? wageForming.value : 1, 1));
+      ppk = ppk * formingCoeff;
+    }
+
+    const weightRawKg = (qty > 0 && Lmm > 0 && wpm > 0) ? ((Lmm / 1000) * wpm * qty) : 0;
+    const bracketScope = getBracketScopeUI();
+    const bracketFactor = (
+      currentMode === MODE.PIPE &&
+      opBracket &&
+      opBracket.checked
+    ) ? getBracketScopeWeightFactor(bracketScope) : 1;
+    const weightKg = weightRawKg * bracketFactor;
+    const materialCost = (weightKg > 0 && ppk >= 0) ? (weightKg * ppk) : 0;
+
+    let wageTotal = 0;
+
+    if (currentMode === MODE.PIPE) {
+      const ops = {
+        bend: opBend.checked,
+        forging: opForging.checked,
+        forming: opForming && opForming.checked,
+        bracket: opBracket.checked,
+      };
+      const unitWages = {
+        bend: Math.max(0, num(wageBend.value, 0)),
+        forging: Math.max(0, num(wageForging.value, 0)),
+        forming: Math.max(1, num(wageForming ? wageForming.value : 1, 1)), // coefficient, not wage
+        bracket: Math.max(0, num(wageBracket.value, 0)),
+      };
+
+      if (ops.bend) wageTotal += unitWages.bend * qty;
+      if (ops.forging) wageTotal += unitWages.forging * qty;
+      // forming is already in ppk, not added to wageTotal
+      if (ops.bracket) wageTotal += unitWages.bracket * qty;
+
+    } else {
+      const ops = { bend: opBend.checked, cut: opCut.checked };
+      const unitWages = {
+        bend: Math.max(0, num(wageBend.value, 0)),
+        cut: Math.max(0, num(wageCut.value, 0)),
+      };
+      if (ops.bend) wageTotal += unitWages.bend * qty;
+      if (ops.cut) wageTotal += unitWages.cut * qty;
+    }
+
+    propWeightTotal.textContent = weightKg > 0 ? formatNum(Math.round(weightKg * 100) / 100) : "—";
+    propMaterialCost.textContent = (materialCost > 0) ? formatNum(Math.round(materialCost)) : "—";
+    propTotalWithWage.textContent = ((materialCost + wageTotal) > 0) ? formatNum(Math.round(materialCost + wageTotal)) : "—";
+  }
+
+  [
+    propLengthMm, propWeightPerM, propPricePerKg,
+    opBend, opForging, opForming, opBracket, opCut,
+    wageBend, wageForging, wageForming, wageBracket, wageCut
+  ].forEach(el => el && el.addEventListener("input", () => {
+    if (currentMode === MODE.PIPE || currentMode === MODE.PROFILE) previewPipeOrProfile();
+  }));
+  [opBend, opForging, opForming, opBracket, opCut].forEach(el => el && el.addEventListener("change", () => {
+    refreshBracketScopeUI();
+    if (currentMode === MODE.PIPE && opBracket && !opBracket.checked) {
+      setBracketScopeUI("full");
+    }
+    if (currentMode === MODE.PIPE || currentMode === MODE.PROFILE) previewPipeOrProfile();
+  }));
+  [bracketScopeFull, bracketScopeOneThird, bracketScopeTwoOneThird].forEach(el => el && el.addEventListener("change", () => {
+    if (currentMode === MODE.PIPE || currentMode === MODE.PROFILE) previewPipeOrProfile();
+  }));
+
+  async function fetchLineDetailAndFill(line) {
+    const ds = safeStr(line.dataset_key || "");
+    const ik = safeStr(line.item_key || "");
+    if (!ik) return;
+    if (!(ds === "pipe" || ds === "profile")) return;
+
+    const currentWpm = num(propWeightPerM.value, 0);
+    const currentPpk = num(propPricePerKg.value, 0);
+    const needWpm = !(currentWpm > 0);
+    const needPpk = !(currentPpk > 0);
+    if (!needWpm && !needPpk) return;
+
+    if (currentFetchAbort) { try { currentFetchAbort.abort(); } catch {} }
+    currentFetchAbort = new AbortController();
+
+    setLoading(true, "دریافت جزئیات از دیتاست…");
+
+    try {
+      const url = new URL(ITEM_DETAIL_URL, window.location.origin);
+      url.searchParams.set("dataset_key", ds);
+      url.searchParams.set("item_key", ik);
+
+      const res = await fetch(url.toString(), {
+        method: "GET",
+        headers: { "Accept": "application/json" },
+        signal: currentFetchAbort.signal,
+      });
+
+      if (!res.ok) throw new Error("api_http_" + res.status);
+      const data = await res.json();
+      if (!data || !data.ok) throw new Error(data && data.error ? data.error : "api_failed");
+
+      const wpm = num(data.weight_per_m ?? data.wpm ?? data.weightPerM, 0);
+      const ppk = num(data.price_per_kg ?? data.pricePerKg ?? data.unit_price ?? data.unitPrice, 0);
+
+      if (needWpm && wpm > 0) propWeightPerM.value = wpm;
+      if (needPpk && ppk >= 0) propPricePerKg.value = Math.round(ppk);
+
+      if (data.size_text) propSizeChip.textContent = safeStr(data.size_text);
+      if (data.category) propCategoryChip.textContent = "دسته: " + safeStr(data.category);
+
+      if (ds === "pipe") {
+        if (data.outer_d_mm !== undefined && data.outer_d_mm !== null) line.outer_d_mm = num(data.outer_d_mm, line.outer_d_mm);
+        if (data.thickness_mm !== undefined && data.thickness_mm !== null) line.thickness_mm = num(data.thickness_mm, line.thickness_mm);
+      }
+
+      applyOpsAvailability(line);
+      previewPipeOrProfile();
+      setLoading(false);
+    } catch (err) {
+      if (String(err && err.name) === "AbortError") { setLoading(false); return; }
+      setLoading(false);
+      showError("جزئیات از دیتاست خوانده نشد. (" + safeStr(err && err.message) + ")");
+    } finally {
+      currentFetchAbort = null;
+    }
+  }
+
+  // ================================
+  // ✅ SHEET logic
+  // ================================
+  function getSelectedSheetType() {
+    const el = document.querySelector("input[name='sheetPartType']:checked");
+    return el ? safeStr(el.value) : "";
+  }
+  function setSelectedSheetType(v) {
+    const val = safeStr(v) || "other";
+    const el = document.querySelector(`input[name='sheetPartType'][value='${CSS.escape(val)}']`);
+    if (el) el.checked = true;
+  }
+
+  function sheetSettings() {
+    return (sheetState.settings && typeof sheetState.settings === "object") ? sheetState.settings : {};
+  }
+
+  function sheetDensity() {
+    const s = sheetSettings();
+    const d = num(s.steel_density_kg_m3, DEFAULT_DENSITY);
+    return d > 0 ? d : DEFAULT_DENSITY;
+  }
+
+  function laserLiftFee() {
+    const s = sheetSettings();
+    return Math.max(0, num(s.laser_lift_fee, 0));
+  }
+
+  // rate_1mm_per_meter stored at key "1"
+  function laserRate1mmPerM() {
+    const s = sheetSettings();
+    const mp = (s.laser_meter_fee_by_thickness_mm && typeof s.laser_meter_fee_by_thickness_mm === "object")
+      ? s.laser_meter_fee_by_thickness_mm
+      : {};
+    return Math.max(0, num(mp["1"], 0));
+  }
+
+  function laserPerMeter(thMm) {
+    const th = Math.max(0, num(thMm, 0));
+    const r1 = laserRate1mmPerM();
+    return Math.max(0, r1 * th);
+  }
+
+  function sheetPressRate() {
+    const s = sheetSettings();
+    return Math.max(0, num(s.sheet_press_fee_per_hit, 0));
+  }
+
+  function sheetBendRate(size, method) {
+    const s = sheetSettings();
+    const sz = (size === "big") ? "big" : "small";
+    const m = (method === "manual") ? "manual" : "brake";
+    const key =
+      (sz === "big" && m === "brake") ? "sheet_bend_big_brake_fee_per_hit" :
+      (sz === "big" && m === "manual") ? "sheet_bend_big_manual_fee_per_hit" :
+      (sz === "small" && m === "manual") ? "sheet_bend_small_manual_fee_per_hit" :
+      "sheet_bend_small_brake_fee_per_hit";
+    return Math.max(0, num(s[key], 0));
+  }
+
+  function toggleSheetOpsInputs() {
+    const pressOn = !!(sheetPressEnabled && sheetPressEnabled.checked);
+    if (sheetPressHits) sheetPressHits.disabled = !pressOn;
+    if (sheetPressHits && !pressOn) sheetPressHits.value = "";
+
+    const bendOn = !!(sheetBendEnabled && sheetBendEnabled.checked);
+    if (sheetBendSize) sheetBendSize.disabled = !bendOn;
+    if (sheetBendMethod) sheetBendMethod.disabled = !bendOn;
+    if (sheetBendHits) sheetBendHits.disabled = !bendOn;
+    if (sheetBendHits && !bendOn) sheetBendHits.value = "";
+  }
+
+  function previewSheet() {
+    if (!currentLine) return;
+    clearWarn();
+
+    const qty = Math.max(0, num(sheetQty.value, 0));
+    const Lmm = Math.max(0, num(sheetLenMm.value, 0));
+    const Wmm = Math.max(0, num(sheetWMm.value, 0));
+    const th  = Math.max(0, num(sheetThicknessMm.value, 0));
+    const ppk = Math.max(0, num(sheetPricePerKg.value, 0));
+
+    const dens = sheetDensity();
+    if (sheetDensityHint) sheetDensityHint.textContent = `چگالی: ${formatNum(Math.round(dens))} kg/m³`;
+
+    const vol_m3 = (Lmm/1000) * (Wmm/1000) * (th/1000);
+    const weightKg = (qty > 0 && vol_m3 > 0) ? (vol_m3 * dens * qty) : 0;
+    const materialCost = (weightKg > 0 && ppk > 0) ? (weightKg * ppk) : 0;
+
+    const lifts = Math.max(0, num(sheetLaserLifts.value, 0));
+    const meters = Math.max(0, num(sheetLaserMeters.value, 0));
+
+    const liftFee = laserLiftFee();
+    const perM = laserPerMeter(th);
+    const r1 = laserRate1mmPerM();
+
+    const liftCost = (qty > 0 && lifts > 0 && liftFee > 0) ? (qty * lifts * liftFee) : 0;
+    const meterCost = (qty > 0 && meters > 0 && perM > 0) ? (qty * meters * perM) : 0;
+    const laserCost = liftCost + meterCost;
+
+    // ops: press + bend
+    const pressOn = !!(sheetPressEnabled && sheetPressEnabled.checked);
+    const bendOn = !!(sheetBendEnabled && sheetBendEnabled.checked);
+    const pressHits = pressOn ? Math.max(0, num(sheetPressHits ? sheetPressHits.value : 0, 0)) : 0;
+    const bendHits = bendOn ? Math.max(0, num(sheetBendHits ? sheetBendHits.value : 0, 0)) : 0;
+    const pressRate = sheetPressRate();
+    const bendRate = sheetBendRate(sheetBendSize ? sheetBendSize.value : "small", sheetBendMethod ? sheetBendMethod.value : "brake");
+
+    const pressCost = (qty > 0 && pressHits > 0 && pressRate > 0) ? (qty * pressHits * pressRate) : 0;
+    const bendCost = (qty > 0 && bendHits > 0 && bendRate > 0) ? (qty * bendHits * bendRate) : 0;
+    const opsCost = pressCost + bendCost;
+
+    sheetWeightTotal.textContent = weightKg > 0 ? formatNum(Math.round(weightKg * 100) / 100) : "—";
+    sheetMaterialCost.textContent = materialCost > 0 ? formatNum(Math.round(materialCost)) : "—";
+    sheetLaserCost.textContent = laserCost > 0 ? formatNum(Math.round(laserCost)) : "—";
+    if (sheetOpsCost) sheetOpsCost.textContent = opsCost > 0 ? formatNum(Math.round(opsCost)) : "—";
+
+    sheetLaserHint.textContent = `لیفت: ${formatNum(Math.round(liftCost))} | متر: ${formatNum(Math.round(meterCost))} (r1=${formatNum(Math.round(r1))}, th=${formatNum(th)}, rate/m=${formatNum(Math.round(perM))})`;
+    if (sheetOpsHint) {
+      const bendLabel = `${(sheetBendSize && sheetBendSize.value === "big") ? "بزرگ" : "کوچک"} / ${(sheetBendMethod && sheetBendMethod.value === "manual") ? "دستی" : "برک"}`;
+      sheetOpsHint.textContent = `پرس: ${formatNum(Math.round(pressCost))} | خم(${bendLabel}): ${formatNum(Math.round(bendCost))}`;
+    }
+    if (sheetPressRateHint) sheetPressRateHint.textContent = `نرخ: ${formatNum(Math.round(pressRate))} ریال/ضرب`;
+    if (sheetBendRateHint) sheetBendRateHint.textContent = `نرخ: ${formatNum(Math.round(bendRate))} ریال/ضرب`;
+
+    if (th > 0 && meters > 0 && r1 <= 0) {
+      showWarn("نرخ «هزینه هر متر برای ۱mm» در تنظیمات تعریف نشده است.");
+    }
+    if (pressHits > 0 && pressRate <= 0) {
+      showWarn("نرخ «هزینه پرس برای هر ضرب» در تنظیمات تعریف نشده است.");
+    }
+    if (bendHits > 0 && bendRate <= 0) {
+      showWarn("نرخ «خم» (نوع/روش انتخابی) در تنظیمات تعریف نشده است.");
+    }
+  }
+
+  [
+    sheetQty, sheetLenMm, sheetWMm, sheetThicknessMm, sheetPricePerKg,
+    sheetLaserLifts, sheetLaserMeters, sheetPartName,
+    sheetPressHits, sheetBendHits, sheetBendSize, sheetBendMethod
+  ].forEach(el => el && el.addEventListener("input", () => {
+    if (currentMode === MODE.SHEET) previewSheet();
+  }));
+
+  if (sheetPressEnabled) sheetPressEnabled.addEventListener("change", () => { toggleSheetOpsInputs(); previewSheet(); });
+  if (sheetBendEnabled) sheetBendEnabled.addEventListener("change", () => { toggleSheetOpsInputs(); previewSheet(); });
+
+  if (sheetDescEnabled && sheetDescText) {
+    sheetDescEnabled.addEventListener("change", () => {
+      if (sheetDescEnabled.checked) sheetDescText.classList.remove("hidden");
+      else sheetDescText.classList.add("hidden");
+    });
+  }
+
+  // Fetch only price/kg (optional). Thickness is NOT fetched.
+  async function fetchSheetPriceIfMissing(line) {
+    const ds = safeStr(line.dataset_key || "sheet");
+    const ik = safeStr(line.sheet_item_key || line.item_key || "");
+    if (!ik) return;
+
+    const needPpk = !(num(sheetPricePerKg.value, 0) > 0);
+    if (!needPpk) return;
+
+    if (currentFetchAbort) { try { currentFetchAbort.abort(); } catch {} }
+    currentFetchAbort = new AbortController();
+
+    setLoading(true, "دریافت قیمت ورق از دیتاست…");
+
+    try {
+      const url = new URL(ITEM_DETAIL_URL, window.location.origin);
+      url.searchParams.set("dataset_key", ds);
+      url.searchParams.set("item_key", ik);
+
+      const res = await fetch(url.toString(), {
+        method: "GET",
+        headers: { "Accept": "application/json" },
+        signal: currentFetchAbort.signal,
+      });
+
+      if (!res.ok) throw new Error("api_http_" + res.status);
+      const data = await res.json();
+      if (!data || !data.ok) throw new Error(data && data.error ? data.error : "api_failed");
+
+      const ppk =
+        num(data.price_per_kg, 0) ||
+        num(data.unit_price, 0) ||
+        0;
+
+      if (needPpk && ppk > 0) sheetPricePerKg.value = Math.round(ppk);
+      if (data.category) propCategoryChip.textContent = "دسته: " + safeStr(data.category);
+
+      setLoading(false);
+      previewSheet();
+    } catch (err) {
+      if (String(err && err.name) === "AbortError") { setLoading(false); return; }
+      setLoading(false);
+      showError("قیمت ورق از دیتاست خوانده نشد. (" + safeStr(err && err.message) + ")");
+    } finally {
+      currentFetchAbort = null;
+    }
+  }
+
+  // ================================
+  // ✅ RING legacy
+  // ================================
+  async function loadRingSheetCatalogOnce() {
+    if (ringSheetCatalog.loaded || ringSheetCatalog.loading) return;
+    ringSheetCatalog.loading = true;
+
+    setLoading(true, "بارگذاری دیتاست ورق…");
+
+    try {
+      const url = `/user/api/datasets/${encodeURIComponent(RING_SHEET_DATASET_KEY)}`;
+      const res = await fetch(url, { headers: { "Accept": "application/json" } });
+      const data = await res.json();
+
+      if (!data || !data.ok) throw new Error((data && data.error) ? data.error : "dataset_load_failed");
+
+      ringSheetCatalog.items = Array.isArray(data.items) ? data.items : [];
+      ringSheetCatalog.loaded = true;
+      setLoading(false);
+    } catch (e) {
+      ringSheetCatalog.items = [];
+      ringSheetCatalog.loaded = true;
+      setLoading(false);
+      showError(`دیتاست ورق (${RING_SHEET_DATASET_KEY}) لود نشد.`);
+    } finally {
+      ringSheetCatalog.loading = false;
+    }
+  }
+
+  function renderRingSheetResults(query) {
+    const q = (query || "").trim().toLowerCase();
+    const items = ringSheetCatalog.items || [];
+
+    const filtered = !q ? items : items.filter(it => {
+      const blob = (safeStr(it.item_name) + " " + safeStr(it.item_key)).toLowerCase();
+      return blob.includes(q);
+    });
+
+    ringSheetMetaChip.textContent = `${filtered.length} نتیجه`;
+
+    if (!filtered.length) {
+      ringSheetResultsTbody.innerHTML = `<tr><td colspan="3" class="py-12 text-center text-xs text-slate-600">نتیجه‌ای یافت نشد.</td></tr>`;
+      return;
+    }
+
+    ringSheetResultsTbody.innerHTML = filtered.slice(0, 250).map(it => {
+      const key = safeStr(it.item_key);
+      const name = safeStr(it.item_name);
+      const unitPrice = (it.unit_price !== undefined && it.unit_price !== null) ? formatNum(it.unit_price) : "—";
+      const picked = (ringSheetCatalog.pickedKey && ringSheetCatalog.pickedKey === key) ? "ring-picked" : "";
+      return `
+        <tr class="row-hover cursor-pointer ${picked}" data-key="${escHtml(key)}" data-name="${escHtml(name)}">
+          <td><span class="font-black text-slate-900">${escHtml(name)}</span></td>
+          <td class="text-left font-mono tabular-nums">${escHtml(key)}</td>
+          <td class="text-left font-mono tabular-nums">${escHtml(unitPrice)}</td>
+        </tr>
+      `;
+    }).join("");
+
+    ringSheetResultsTbody.querySelectorAll("tr[data-key]").forEach(tr => {
+      tr.addEventListener("click", () => {
+        const key = tr.getAttribute("data-key");
+        const name = tr.getAttribute("data-name");
+        ringSheetCatalog.pickedKey = key;
+        ringState.sheet_item_key = key;
+        ringState.sheet_item_name = name;
+        ringSelectedChip.textContent = `ورق: ${name || key}`;
+        renderRingSheetResults(ringSheetSearchInput.value);
+      });
+    });
+  }
+
+  async function postJson(url, payload) {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error("http_" + res.status);
+    if (data && data.ok === false) throw new Error(data.error || "api_failed");
+    return data || { ok:true };
+  }
+
+  async function setRingSheet(sheet_item_key) {
+    const product_id = ringState.productId || (window.__PRODUCT_ID__ || "");
+    if (!product_id) throw new Error("missing_product_id");
+    return await postJson(API_RING_SET_SHEET, { product_id, sheet_item_key });
+  }
+
+  if (ringSheetSearchInput) {
+    ringSheetSearchInput.addEventListener("input", () => {
+      if (currentMode !== MODE.RING) return;
+      renderRingSheetResults(ringSheetSearchInput.value);
+    });
+  }
+
+  // ================================
+  // ✅ Open events
+  // ================================
+  function fillCommonHeader(line, datasetLabel) {
+    propTitle.textContent = safeStr(line.item_name) || datasetLabel || "—";
+    propDatasetChip.textContent = safeStr(line.dataset_key || datasetLabel || "—");
+    propKeyChip.textContent = safeStr(line.item_key) || "—";
+    propSizeChip.textContent = safeStr(line.size_text) || "سایز: —";
+    propCategoryChip.textContent = safeStr(line.category) ? ("دسته: " + safeStr(line.category)) : "دسته: —";
+  }
+
+  function fillPipeProfileInputs(line) {
+    propLengthMm.value = (num(line.length_mm, 0) || "");
+    propWeightPerM.value = (num(line.weight_per_m, 0) || "");
+    propPricePerKg.value = (num(line.price_per_kg, 0) || "");
+
+    if (currentMode === MODE.PIPE) {
+      const ops = line.ops || { bend:false, forging:false, forming:false, bracket:false, bracket_scope:"full" };
+      opBend.checked = !!ops.bend;
+      opForging.checked = !!ops.forging;
+      if (opForming) opForming.checked = !!ops.forming;
+      opBracket.checked = !!ops.bracket;
+      setBracketScopeUI(normalizeBracketScope(ops.bracket_scope));
+      refreshBracketScopeUI();
+
+      const wages = line.wages || { bend:0, forging:0, forming:1, bracket:0 };
+      wageBend.value = num(wages.bend, 0) || "";
+      wageForging.value = num(wages.forging, 0) || "";
+      if (wageForming) wageForming.value = num(wages.forming, 1) || "";
+      wageBracket.value = num(wages.bracket, 0) || "";
+      return;
+    }
+
+    // PROFILE
+    const ops = line.ops || { bend:false, cut:false };
+    opBend.checked = !!ops.bend;
+    opCut.checked = !!ops.cut;
+    setBracketScopeUI("full");
+    refreshBracketScopeUI();
+
+    const wages = line.wages || { bend:0, cut:0 };
+    wageBend.value = num(wages.bend, 0) || "";
+    wageCut.value = num(wages.cut, 0) || "";
+  }
+
+  window.addEventListener("pipe:open", async (ev) => {
+    clearError(); clearWarn();
+    setLoading(false);
+    setMode(MODE.PIPE);
+
+    const line = ev.detail && ev.detail.line ? ev.detail.line : null;
+    if (!line) return;
+    currentLine = line;
+
+    fillCommonHeader(line, "pipe");
+    fillPipeProfileInputs(line);
+
+    applyOpsAvailability(line);
+    previewPipeOrProfile();
+
+    openModal();
+    await fetchLineDetailAndFill(line);
+    setTimeout(() => propLengthMm.focus(), 50);
+  });
+
+  window.addEventListener("profile:open", async (ev) => {
+    clearError(); clearWarn();
+    setLoading(false);
+    setMode(MODE.PROFILE);
+
+    const line = ev.detail && ev.detail.line ? ev.detail.line : null;
+    if (!line) return;
+    currentLine = line;
+
+    fillCommonHeader(line, "profile");
+    fillPipeProfileInputs(line);
+
+    applyOpsAvailability(line);
+    previewPipeOrProfile();
+
+    openModal();
+    await fetchLineDetailAndFill(line);
+    setTimeout(() => propLengthMm.focus(), 50);
+  });
+
+  window.addEventListener("ring:open", async (ev) => {
+    clearError(); clearWarn();
+    setLoading(false);
+    setMode(MODE.RING);
+
+    const d = ev.detail || {};
+    ringState.productId = safeStr(d.product_id || ringState.productId || window.__PRODUCT_ID__ || "");
+    ringState.sheet_item_key = safeStr(d.sheet_item_key || "");
+    ringState.sheet_item_name = safeStr(d.sheet_item_name || "");
+
+    propTitle.textContent = "پراپرتیز رینگ";
+    propDatasetChip.textContent = "ring";
+    propKeyChip.textContent = ringState.productId ? ("product: " + ringState.productId) : "product: —";
+    propSizeChip.textContent = "—";
+    propCategoryChip.textContent = "—";
+
+    ringSelectedChip.textContent = `ورق: ${ringState.sheet_item_name || ringState.sheet_item_key || "—"}`;
+    ringSheetSearchInput.value = "";
+    ringSheetMetaChip.textContent = "—";
+    ringSheetResultsTbody.innerHTML = `<tr><td colspan="3" class="py-12 text-center text-xs text-slate-600">در حال بارگذاری…</td></tr>`;
+
+    openModal();
+
+    await loadRingSheetCatalogOnce();
+    ringSheetCatalog.pickedKey = ringState.sheet_item_key || "";
+    renderRingSheetResults("");
+    setTimeout(() => ringSheetSearchInput.focus(), 50);
+  });
+
+  window.addEventListener("sheet:open", async (ev) => {
+    clearError(); clearWarn();
+    setLoading(false);
+    setMode(MODE.SHEET);
+
+    const d = ev.detail || {};
+    const line = d.line || null;
+    if (!line) return;
+
+    currentLine = line;
+
+    sheetState.productId = safeStr(d.product_id || sheetState.productId || window.__PRODUCT_ID__ || "");
+    sheetState.settings = d.settings || sheetState.settings || null;
+
+    const nm = safeStr(line.sheet_item_name || line.item_name || "ورق");
+
+    propTitle.textContent = `پراپرتیز ورق`;
+    propDatasetChip.textContent = safeStr(line.dataset_key || "sheet");
+    propKeyChip.textContent = safeStr(line.sheet_item_key || line.item_key || "—");
+    propSizeChip.textContent = nm ? ("نام: " + nm) : "—";
+    propCategoryChip.textContent = "—";
+
+    // prefer canonical length_mm/width_mm, fallback to legacy keys
+    const L = num(line.length_mm, 0) || num(line.sheet_len_mm, 0) || 0;
+    const W = num(line.width_mm, 0) || num(line.sheet_w_mm, 0) || 0;
+
+    sheetQty.value = (num(line.qty, 0) || "");
+    sheetLenMm.value = (L || "");
+    sheetWMm.value = (W || "");
+
+    // thickness is user-input only
+    sheetThicknessMm.value = (num(line.thickness_mm, 0) || "");
+
+    sheetPricePerKg.value = (num(line.price_per_kg, 0) || "");
+
+    setSelectedSheetType(safeStr(line.part_type || line.sheet_kind || "other"));
+    sheetPartName.value = safeStr(line.part_name || "");
+
+    sheetDescEnabled.checked = !!line.desc_enabled;
+    if (sheetDescEnabled.checked) sheetDescText.classList.remove("hidden");
+    else sheetDescText.classList.add("hidden");
+    sheetDescText.value = safeStr(line.desc_text || "");
+
+    sheetLaserLifts.value = (num(line.laser_lifts, 0) || "");
+    sheetLaserMeters.value = (num(line.laser_meters, 0) || "");
+
+    // sheet ops (payload-driven)
+    const payload = (line && line.payload && typeof line.payload === "object") ? line.payload : ((line && line.payload_json && typeof line.payload_json === "object") ? line.payload_json : {});
+    const ops = (payload && typeof payload.sheet_ops === "object" && payload.sheet_ops) ? payload.sheet_ops : {};
+
+    if (sheetPressEnabled) sheetPressEnabled.checked = !!(ops.press_enabled || (num(ops.press_hits, 0) > 0));
+    if (sheetPressHits) sheetPressHits.value = (num(ops.press_hits, 0) || "");
+
+    if (sheetBendEnabled) sheetBendEnabled.checked = !!(ops.bend_enabled || (num(ops.bend_hits, 0) > 0));
+    if (sheetBendSize) sheetBendSize.value = (safeStr(ops.bend_size) === "big") ? "big" : "small";
+    if (sheetBendMethod) sheetBendMethod.value = (safeStr(ops.bend_method) === "manual") ? "manual" : "brake";
+    if (sheetBendHits) sheetBendHits.value = (num(ops.bend_hits, 0) || "");
+
+    toggleSheetOpsInputs();
+
+    openModal();
+
+    await fetchSheetPriceIfMissing(line);
+    previewSheet();
+    setTimeout(() => sheetQty.focus(), 50);
+  });
+
+  // ================================
+  // ✅ Save (PIPE / PROFILE / RING / SHEET)
+  // ================================
+  if (propSaveBtn) {
+    propSaveBtn.addEventListener("click", async () => {
+      clearError(); clearWarn();
+
+      // -------- PIPE SAVE --------
+      if (currentMode === MODE.PIPE) {
+        if (!currentLine) return;
+
+        const Lmm = num(propLengthMm.value, 0);
+        const wpm = num(propWeightPerM.value, 0);
+        const ppk = num(propPricePerKg.value, 0);
+
+        if (Lmm <= 0) { showError("طول باید بزرگ‌تر از صفر باشد."); return; }
+        if (wpm <= 0) { showError("وزن هر متر باید بزرگ‌تر از صفر باشد."); return; }
+        if (ppk < 0)  { showError("قیمت کیلو نامعتبر است."); return; }
+
+        currentLine.length_mm = Math.round(Lmm);
+        currentLine.weight_per_m = wpm;
+        currentLine.price_per_kg = Math.round(ppk);
+
+        const allowed = pipeAllowedOps(currentLine.outer_d_mm);
+        currentLine.ops = {
+          bend: allowed.bend ? opBend.checked : false,
+          forging: allowed.forging ? opForging.checked : false,
+          forming: opForming && opForming.checked ? true : false,
+          bracket: opBracket.checked,
+          bracket_scope: opBracket.checked ? normalizeBracketScope(getBracketScopeUI()) : "full",
+        };
+        currentLine.wages = {
+          bend: Math.max(0, Math.round(num(wageBend.value, 0))),
+          forging: Math.max(0, Math.round(num(wageForging.value, 0))),
+          forming: Math.max(1, num(wageForming ? wageForming.value : 1, 1)),
+          bracket: Math.max(0, Math.round(num(wageBracket.value, 0))),
+        };
+
+        window.dispatchEvent(new CustomEvent("pipe:saved", { detail: { line: currentLine } }));
+        closeModal();
+        return;
+      }
+
+      // -------- PROFILE SAVE --------
+      if (currentMode === MODE.PROFILE) {
+        if (!currentLine) return;
+
+        const Lmm = num(propLengthMm.value, 0);
+        const wpm = num(propWeightPerM.value, 0);
+        const ppk = num(propPricePerKg.value, 0);
+
+        if (Lmm <= 0) { showError("طول باید بزرگ‌تر از صفر باشد."); return; }
+        if (wpm <= 0) { showError("وزن هر متر باید بزرگ‌تر از صفر باشد."); return; }
+        if (ppk < 0)  { showError("قیمت کیلو نامعتبر است."); return; }
+
+        currentLine.length_mm = Math.round(Lmm);
+        currentLine.weight_per_m = wpm;
+        currentLine.price_per_kg = Math.round(ppk);
+
+        const allowed = profileAllowedOps();
+        currentLine.ops = {
+          bend: allowed.bend ? opBend.checked : false,
+          cut: allowed.cut ? opCut.checked : false,
+        };
+        currentLine.wages = {
+          bend: Math.max(0, Math.round(num(wageBend.value, 0))),
+          cut: Math.max(0, Math.round(num(wageCut.value, 0))),
+        };
+
+        window.dispatchEvent(new CustomEvent("profile:saved", { detail: { line: currentLine } }));
+        closeModal();
+        return;
+      }
+
+      // -------- RING SAVE (legacy) --------
+      if (currentMode === MODE.RING) {
+        const key = safeStr(ringState.sheet_item_key || "");
+        if (!key) { showError("ابتدا یک ورق را انتخاب کنید."); return; }
+
+        try {
+          setLoading(true, "در حال ثبت ورق رینگ…");
+          await setRingSheet(key);
+          setLoading(false);
+
+          window.dispatchEvent(new CustomEvent("ring:sheet_set", {
+            detail: { product_id: ringState.productId, sheet_item_key: ringState.sheet_item_key, sheet_item_name: ringState.sheet_item_name }
+          }));
+
+          closeModal();
+        } catch (e) {
+          setLoading(false);
+          showError("ثبت ورق ناموفق بود (ممکن است API موجود نباشد).");
+        }
+        return;
+      }
+
+      // -------- SHEET SAVE --------
+      if (currentMode === MODE.SHEET) {
+        if (!currentLine) return;
+
+        const qty = Math.max(0, num(sheetQty.value, 0));
+        const Lmm = Math.max(0, num(sheetLenMm.value, 0));
+        const Wmm = Math.max(0, num(sheetWMm.value, 0));
+        const th  = Math.max(0, num(sheetThicknessMm.value, 0));
+        const ppk = Math.max(0, num(sheetPricePerKg.value, 0));
+
+        if (qty <= 0) { showError("تعداد باید بزرگ‌تر از صفر باشد."); return; }
+        if (Lmm <= 0 || Wmm <= 0) { showError("ابعاد ورق (طول و عرض) باید بزرگ‌تر از صفر باشد."); return; }
+        if (th <= 0) { showError("ضخامت باید بزرگ‌تر از صفر باشد."); return; }
+        if (ppk <= 0) { showError("قیمت هر کیلو باید بزرگ‌تر از صفر باشد."); return; }
+
+        const partType = getSelectedSheetType();
+        if (!partType) { showError("نوع قطعه ورقی انتخاب نشده است."); return; }
+
+        const lifts = Math.max(0, num(sheetLaserLifts.value, 0));
+        const meters = Math.max(0, num(sheetLaserMeters.value, 0));
+
+        currentLine.qty = Math.round(qty);
+
+        // canonical fields
+        currentLine.length_mm = Math.round(Lmm);
+        currentLine.width_mm = Math.round(Wmm);
+
+        // keep legacy keys too (for any old UI)
+        currentLine.sheet_len_mm = Math.round(Lmm);
+        currentLine.sheet_w_mm = Math.round(Wmm);
+
+        currentLine.thickness_mm = th; // user input
+
+        currentLine.price_per_kg = Math.round(ppk);
+
+        currentLine.part_type = partType;
+        currentLine.part_name = safeStr(sheetPartName.value);
+
+        currentLine.desc_enabled = !!sheetDescEnabled.checked;
+        currentLine.desc_text = currentLine.desc_enabled ? safeStr(sheetDescText.value) : "";
+
+        currentLine.laser_lifts = lifts;
+        currentLine.laser_meters = meters;
+
+        // sheet ops saved in payload_json (no schema changes needed)
+        if (!currentLine.payload || typeof currentLine.payload !== "object") currentLine.payload = {};
+        const pressOn = !!(sheetPressEnabled && sheetPressEnabled.checked);
+        const bendOn = !!(sheetBendEnabled && sheetBendEnabled.checked);
+        const bendSize = sheetBendSize ? safeStr(sheetBendSize.value) : "small";
+        const bendMethod = sheetBendMethod ? safeStr(sheetBendMethod.value) : "brake";
+        const pressHits = pressOn ? Math.max(0, num(sheetPressHits ? sheetPressHits.value : 0, 0)) : 0;
+        const bendHits = bendOn ? Math.max(0, num(sheetBendHits ? sheetBendHits.value : 0, 0)) : 0;
+
+        currentLine.payload.sheet_ops = {
+          press_enabled: pressOn,
+          press_hits: pressHits,
+          bend_enabled: bendOn,
+          bend_size: (bendSize === "big") ? "big" : "small",
+          bend_method: (bendMethod === "manual") ? "manual" : "brake",
+          bend_hits: bendHits,
+        };
+
+        if (!safeStr(currentLine.sheet_item_key)) currentLine.sheet_item_key = safeStr(currentLine.item_key || "");
+        if (!safeStr(currentLine.sheet_item_name)) currentLine.sheet_item_name = safeStr(currentLine.item_name || "");
+
+        window.dispatchEvent(new CustomEvent("sheet:saved", { detail: { line: currentLine } }));
+        closeModal();
+        return;
+      }
+    });
+  }
+
+  // ESC
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && propModal && !propModal.classList.contains("modal-hidden")) closeModal();
+  });
+
+})();
+</script>

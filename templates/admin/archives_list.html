@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}مدیریت ارشیو محصولات{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto mt-10 px-4 pb-20">
+  <!-- Header -->
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+    <div>
+      <h1 class="text-3xl font-black text-slate-900">مدیریت ارشیو</h1>
+      <p class="text-sm text-slate-600 mt-2">لیست تمام محصولات ارشیو شده</p>
+    </div>
+    <a href="{{ url_for('admin.admin_panel') }}" class="btn-soft px-4 py-2 rounded-lg">
+      بازگشت به مدیریت
+    </a>
+  </div>
+
+  <!-- Filters -->
+  <div class="surface p-4 rounded-2xl mb-6 border border-slate-300/70">
+    <form method="GET" class="flex flex-col md:flex-row gap-3">
+      <input type="text" name="q" value="{{ q }}" placeholder="جستجوی نام یا کد..."
+             class="flex-1 input-soft rounded-xl px-4 py-2 text-sm">
+      <input type="text" name="group" value="{{ group_filter }}" placeholder="فیلتر گروه..."
+             class="flex-1 input-soft rounded-xl px-4 py-2 text-sm">
+      <input type="text" name="subcat" value="{{ subcat_filter }}" placeholder="فیلتر زیرشاخه..."
+             class="flex-1 input-soft rounded-xl px-4 py-2 text-sm">
+      <button type="submit" class="btn-primary px-4 py-2 rounded-xl text-sm font-bold">
+        جستجو
+      </button>
+    </form>
+  </div>
+
+  <!-- Items Table -->
+  <div class="surface p-4 rounded-2xl border border-slate-300/70 overflow-x-auto">
+    {% if items %}
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-slate-300/70">
+            <th class="text-right px-4 py-3 font-bold text-slate-800">کد محصول</th>
+            <th class="text-right px-4 py-3 font-bold text-slate-800">نام</th>
+            <th class="text-right px-4 py-3 font-bold text-slate-800">گروه</th>
+            <th class="text-right px-4 py-3 font-bold text-slate-800">زیرشاخه</th>
+            <th class="text-right px-4 py-3 font-bold text-slate-800">تاریخ</th>
+            <th class="text-right px-4 py-3 font-bold text-slate-800">قیمت</th>
+            <th class="text-center px-4 py-3 font-bold text-slate-800">عملیات</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+            <tr class="border-b border-slate-200/70 hover:bg-slate-50/50">
+              <td class="px-4 py-3 font-mono text-slate-700">{{ item.product_code }}</td>
+              <td class="px-4 py-3 text-slate-900 font-bold">{{ item.product_name }}</td>
+              <td class="px-4 py-3 text-slate-600">{{ item.group_slug or '—' }}</td>
+              <td class="px-4 py-3 text-slate-600">{{ item.subcategory_slug or '—' }}</td>
+              <td class="px-4 py-3 text-slate-600">{{ item.created_at | to_jalali if item.created_at else '—' }}</td>
+              <td class="px-4 py-3 font-mono font-bold text-indigo-800">
+                {{ "{:,}".format(item.final_price | int) }}
+              </td>
+              <td class="px-4 py-3 text-center">
+                <a href="{{ url_for('admin_archive.archive_detail', archive_id=item.id) }}"
+                   class="text-indigo-600 hover:text-indigo-800 font-bold mx-2">مشاهده</a>
+                <a href="{{ url_for('admin_archive.archive_edit', archive_id=item.id) }}"
+                   class="text-amber-600 hover:text-amber-800 font-bold mx-2">ویرایش</a>
+                <button onclick="deleteArchive({{ item.id }})"
+                        class="text-rose-600 hover:text-rose-800 font-bold mx-2">حذف</button>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="text-center py-12 text-slate-600">
+        <i class="fa-solid fa-folder-open text-6xl text-slate-300 mb-4"></i>
+        <p class="text-lg font-bold">هیچ محصولی ارشیو نشده است</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Pagination -->
+  {% if pagination and pagination.pages > 1 %}
+    <div class="mt-6 flex items-center justify-center gap-2">
+      {% if pagination.has_prev %}
+        <a href="{{ url_for('admin_archive.archives_list', page=pagination.prev_num, group=group_filter, subcat=subcat_filter, q=q) }}"
+      {% endif %}
+
+      {% for page_num in pagination.iter_pages() %}
+        {% if page_num %}
+          {% if page_num == pagination.page %}
+            <span class="btn-primary px-4 py-2 rounded-lg font-bold">{{ page_num }}</span>
+          {% else %}
+            <a href="{{ url_for('admin_archive.archives_list', page=page_num, group=group_filter, subcat=subcat_filter, q=q) }}"
+               class="btn-soft px-4 py-2 rounded-lg">{{ page_num }}</a>
+          {% endif %}
+        {% endif %}
+      {% endfor %}
+
+      {% if pagination.has_next %}
+        <a href="{{ url_for('admin_archive.archives_list', page=pagination.next_num, group=group_filter, subcat=subcat_filter, q=q) }}"
+           class="btn-soft px-3 py-2 rounded-lg">بعدی</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+
+<style>
+  .surface {
+    background: linear-gradient(180deg, rgba(241,245,249,.96), rgba(226,232,240,.96));
+    border: 1px solid rgba(15,23,42,.16);
+    box-shadow: 0 18px 55px -42px rgba(2, 6, 23, 0.60), 0 2px 0 rgba(255,255,255,0.35) inset;
+  }
+
+  .input-soft {
+    background: rgba(248,250,252,.96);
+    border: 1px solid rgba(15,23,42,.14);
+    transition: .12s ease;
+  }
+
+  .input-soft:focus {
+    outline: none;
+    border-color: rgba(79,70,229,.55);
+    box-shadow: 0 0 0 4px rgba(79,70,229,.10);
+  }
+
+  .btn-soft {
+    background: rgba(248,250,252,.90);
+    border: 1px solid rgba(15,23,42,.16);
+    color: rgba(15,23,42,.80);
+    transition: .12s ease;
+  }
+
+  .btn-soft:hover {
+    background: rgba(255,255,255,.96);
+    border-color: rgba(15,23,42,.22);
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, rgba(79,70,229,.90), rgba(67,56,202,.90));
+    border: 1px solid rgba(79,70,229,.50);
+    color: white;
+    transition: .12s ease;
+  }
+
+  .btn-primary:hover {
+    background: linear-gradient(135deg, rgba(79,70,229,.98), rgba(67,56,202,.98));
+    box-shadow: 0 8px 24px -8px rgba(79,70,229,.40);
+  }
+</style>
+
+<script>
+  function deleteArchive(archiveId) {
+    if (!confirm('حذف این محصول؟')) return;
+
+    fetch(`/admin/archive/${archiveId}/delete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    })
+    .then(r => r.json())
+    .then(data => {
+      if (data.ok) {
+        window.location.reload();
+      } else {
+        alert('خطا در حذف: ' + (data.error || 'نامشخص'));
+      }
+    })
+    .catch(e => alert('خطا: ' + e.message));
+  }
+</script>
+
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}ایجاد کاربر{% endblock %}
+
+{% block content %}
+<div class="max-w-[820px] mx-auto space-y-6">
+
+  <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-black text-slate-900">ایجاد کاربر</h1>
+      <p class="text-sm text-slate-500 mt-1">نام کاربری + رمز عبور + نقش</p>
+    </div>
+
+    <div class="flex gap-2">
+      <a href="{{ url_for('app_admin.users_list') }}"
+         class="px-4 py-2 rounded-xl bg-white/70 border border-slate-200 text-slate-800 hover:bg-white transition">
+        <i class="fa-solid fa-list ml-2 text-slate-500"></i>
+        لیست کاربران
+      </a>
+    </div>
+  </div>
+
+  <form method="POST" action="{{ url_for('app_admin.users_create') }}"
+        class="rounded-2xl bg-white/70 border border-slate-200 shadow-sm overflow-hidden">
+
+    <div class="p-5 md:p-6 space-y-5">
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Username -->
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1">نام کاربری</label>
+          <div class="relative">
+            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
+              <i class="fa-solid fa-user"></i>
+            </span>
+            <input name="username" required
+                   class="w-full pr-10 pl-4 py-3 rounded-xl border border-slate-200 bg-white/80 outline-none focus:border-indigo-300"
+                   placeholder="مثلاً: omid" />
+          </div>
+          <div class="text-[11px] text-slate-500 mt-1">یوزرنیم یکتا باشد.</div>
+        </div>
+
+        <!-- Role -->
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1">نقش</label>
+          <div class="relative">
+            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
+              <i class="fa-solid fa-id-badge"></i>
+            </span>
+            <select name="role"
+                    class="w-full pr-10 pl-4 py-3 rounded-xl border border-slate-200 bg-white/80 outline-none focus:border-indigo-300">
+              {% for r in roles %}
+                <option value="{{ r }}">{{ r }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="text-[11px] text-slate-500 mt-1">سطح دسترسی کاربر با نقش کنترل می‌شود.</div>
+        </div>
+      </div>
+
+      <!-- Password -->
+      <div>
+        <label class="block text-sm font-bold text-slate-700 mb-1">رمز عبور</label>
+        <div class="relative">
+          <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
+            <i class="fa-solid fa-lock"></i>
+          </span>
+          <input name="password" type="password" required minlength="6"
+                 class="w-full pr-10 pl-4 py-3 rounded-xl border border-slate-200 bg-white/80 outline-none focus:border-indigo-300"
+                 placeholder="حداقل ۶ کاراکتر" />
+        </div>
+        <div class="text-[11px] text-slate-500 mt-1">حداقل ۶ کاراکتر. بهتره ترکیبی از عدد و حرف باشد.</div>
+      </div>
+
+    </div>
+
+    <!-- Footer actions -->
+    <div class="p-4 md:p-5 border-t border-slate-200 bg-white/50 flex flex-wrap gap-2 justify-end">
+      <button type="submit"
+              class="px-4 py-2 rounded-xl bg-emerald-600 text-white shadow-sm hover:brightness-110 transition">
+        <i class="fa-solid fa-user-plus ml-2"></i>
+        ایجاد کاربر
+      </button>
+
+      <a href="{{ url_for('app_admin.users_list') }}"
+         class="px-4 py-2 rounded-xl bg-slate-900 text-white shadow-sm hover:brightness-110 transition">
+        برگشت به لیست
+      </a>
+    </div>
+
+  </form>
+
+</div>
+{% endblock %}

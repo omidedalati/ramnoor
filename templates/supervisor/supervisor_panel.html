@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}پنل سوپروایزر - سفارشات در انتظار{% endblock %}
+
+{% block content %}
+<div class="glass-card max-w-6xl mx-auto p-8">
+
+    <div class="flex items-center justify-between mb-8 border-b border-indigo-400/50 pb-3">
+        <h2 class="text-3xl font-extrabold text-white">
+            🔔 سفارشات در انتظار تأیید ({{ pending_count }})
+        </h2>
+        <a href="{{ url_for('supervisor_dashboard') }}" 
+           class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition shadow-lg shadow-blue-600/40">
+           <i class="fa-solid fa-chart-line"></i> مشاهده داشبورد
+        </a>
+    </div>
+
+    {% if pending_orders | length == 0 %}
+        <div class="p-8 bg-slate-700/50 rounded-xl text-center text-xl text-green-400 shadow-lg border border-slate-600">
+            ✅ در حال حاضر هیچ سفارشی در انتظار تأیید نیست.
+        </div>
+    
+    {% else %}
+        <div class="overflow-x-auto relative shadow-2xl rounded-xl border border-slate-700">
+            <table class="min-w-full text-sm text-slate-200">
+                <thead class="bg-slate-700/70 backdrop-blur-sm uppercase font-bold text-xs text-slate-300 tracking-wider">
+                    <tr class="text-right border-b border-slate-600">
+                        <th class="py-3 px-4 text-center">ردیف</th>
+                        <th class="py-3 px-4 text-right">شماره سفارش</th>
+                        <th class="py-3 px-4 text-right">سفارش دهنده</th>
+                        <th class="py-3 px-4 text-right">تاریخ ثبت</th>
+                        <th class="py-3 px-4 text-left">مبلغ کل (ریال)</th>
+                        <th class="py-3 px-4 text-center">عملیات</th> 
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in pending_orders %}
+                        <tr class="hover:bg-slate-700/50 transition duration-200 border-b border-slate-700">
+                            
+                            <td class="py-3 px-4 text-center">{{ loop.index }}</td>
+                            
+                            <td class="py-3 px-4 font-semibold text-right">#{{ order.order_id }}</td>
+                            
+                            <td class="py-3 px-4 text-right">{{ order.username }}</td>
+                            
+                            <td class="py-3 px-4 text-right">{{ order.date }}</td>
+                            
+                            <td class="py-3 px-4 text-left text-green-400 font-extrabold">
+                                {{ "{:,.0f}".format(order.total_invoice_amount) }}
+                            </td>
+                            
+                            <td class="py-3 px-4 text-center">
+                                <a href="{{ url_for('supervisor_order_detail', order_id=order.order_id) }}"
+                                   class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg shadow-lg shadow-indigo-600/40 transition-all duration-200 hover:scale-105">
+                                    <i class="fa-solid fa-file-invoice-dollar ml-1"></i>
+                                    مشاهده و بررسی فاکتور
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

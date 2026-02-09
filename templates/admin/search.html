@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}جستجوی پیشرفته{% endblock %}
+
+{% block content %}
+<style>
+  :root{
+    --ink:#0f172a;
+    --stroke: rgba(15,23,42,.14);
+    --surfaceA: rgba(248,250,252,.90);
+    --surfaceB: rgba(241,245,249,.92);
+    --shadow: 0 18px 55px -46px rgba(2, 6, 23, 0.60);
+    --r-xl: 22px;
+    --r-lg: 18px;
+  }
+  .panel{
+    background: linear-gradient(180deg, var(--surfaceB), var(--surfaceA));
+    border: 1px solid var(--stroke);
+    border-radius: var(--r-xl);
+    box-shadow: var(--shadow);
+  }
+  .panel-soft{
+    background: rgba(248,250,252,.86);
+    border: 1px solid var(--stroke);
+    border-radius: var(--r-lg);
+  }
+  .btn{
+    background: rgba(255,255,255,.90);
+    border: 1px solid var(--stroke);
+    border-radius: 14px;
+    padding: .55rem .95rem;
+    font-weight: 900;
+    color: rgba(15,23,42,.82);
+    transition: .12s ease;
+    display:inline-flex; align-items:center; gap:.4rem;
+  }
+  .btn:hover{ background: #fff; }
+  .btn-primary{
+    background: rgba(79,70,229,.95);
+    color: #fff;
+    border-color: rgba(79,70,229,.25);
+  }
+  .search-wrap{
+    background: rgba(255,255,255,.90);
+    border: 1px solid var(--stroke);
+    border-radius: var(--r-lg);
+    display:flex; align-items:center; gap:.6rem;
+    padding: .5rem .8rem;
+  }
+  .search-input{
+    flex:1;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-size: 13px;
+    color: rgba(15,23,42,.92);
+  }
+  .chip{
+    display:inline-flex; align-items:center; gap:.35rem;
+    padding:.25rem .55rem;
+    border-radius: 999px;
+    background: rgba(255,255,255,.86);
+    border: 1px solid rgba(15,23,42,.14);
+    color: rgba(15,23,42,.76);
+    font-size: 11px;
+    line-height: 1.1;
+  }
+  .mono{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+  .table-surface{
+    background: rgba(248,250,252,.92);
+    border: 1px solid rgba(15,23,42,.10);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .row{
+    border-bottom: 1px solid rgba(15,23,42,.06);
+  }
+</style>
+
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+  <div class="panel p-6">
+    <div class="flex items-center gap-3 flex-wrap mb-5">
+      <a href="{{ url_for('admin.admin_panel') }}" class="btn">
+        <span class="mono">←</span>
+        بازگشت
+      </a>
+      <h2 class="text-2xl font-black text-slate-900">جستجوی پیشرفته بین همه فایل‌ها</h2>
+    </div>
+
+    <p class="text-sm text-slate-700 mb-5">
+      این جستجو در تمام ستون‌های همهٔ اکسل‌ها (کد کالا، نام کالا، دسته‌بندی، و ...) انجام می‌شود.
+    </p>
+
+    <form method="get" class="flex flex-col md:flex-row md:items-center gap-3 mb-6">
+      <div class="search-wrap flex-1">
+        <i class="fa-solid fa-magnifying-glass text-slate-500 text-[12px]"></i>
+        <input type="text"
+               name="q"
+               value="{{ query or '' }}"
+               placeholder="مثال: آلاله، کد کالا، نام قطعه ..."
+               class="search-input">
+      </div>
+      <button type="submit" class="btn btn-primary">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        جستجو
+      </button>
+    </form>
+
+  {% if query %}
+    {% if not results_by_key %}
+      <p class="text-slate-700 text-sm">
+        هیچ نتیجه‌ای برای
+        <span class="chip mono">{{ query }}</span>
+        پیدا نشد.
+      </p>
+    {% else %}
+      <p class="text-slate-700 text-sm mb-4">
+        نتایج برای
+        <span class="chip mono">{{ query }}</span>:
+      </p>
+
+      <div class="space-y-6 max-h-[65vh] overflow-y-auto pr-1 nice-scroll">
+        {# 🔍 گروه‌بندی بر اساس key دیتاست #}
+        {% for key, group in results_by_key.items() %}
+        <div class="panel-soft p-4">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-lg font-black text-slate-900">
+                {{ group.meta.label or key }}
+              </h3>
+              <div class="text-xs text-slate-600 mt-1">
+                فایل:
+                <span class="font-mono text-slate-800">{{ group.meta.filename }}</span>
+                {% if group.meta.section %}
+                  <span class="mx-1 text-slate-400">|</span>
+                  بخش:
+                  <span class="text-slate-700">{{ group.meta.section }}</span>
+                {% endif %}
+              </div>
+            </div>
+            <a href="{{ url_for('admin.admin_edit', key=key) }}"
+               class="text-xs text-indigo-700 hover:text-indigo-600 inline-flex items-center gap-1">
+              <i class="fa-solid fa-pen"></i>
+              رفتن به صفحه ویرایش
+            </a>
+          </div>
+
+          <div class="table-surface">
+          <table class="w-full text-slate-900 text-xs border-collapse">
+            <thead class="border-b border-slate-200 bg-white/70">
+              <tr>
+                <th class="p-2 text-right">کد آیتم</th>
+                <th class="p-2 text-right">نام آیتم</th>
+                {% if group.meta.category_col %}
+                  <th class="p-2 text-right">{{ group.meta.category_col }}</th>
+                {% endif %}
+              </tr>
+            </thead>
+            <tbody>
+              {# ⚠️ حواسمان هست: روی کلید "items" لوپ می‌زنیم، نه متد dict.items #}
+              {% for item in group["items"] %}
+              <tr class="row hover:bg-slate-50/80 transition">
+                <td class="p-2 font-mono text-[11px] text-slate-700">
+                  {{ item.item_key }}
+                </td>
+                <td class="p-2 text-slate-900">
+                  {{ item.item_name }}
+                </td>
+                {% if group.meta.category_col %}
+                <td class="p-2 text-slate-700">
+                  {{ item.category }}
+                </td>
+                {% endif %}
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% else %}
+    <p class="text-slate-400 text-sm">
+      یک عبارت جستجو وارد کن تا نتایج بین تمام فایل‌ها نمایش داده شود.
+    </p>
+  {% endif %}
+</div>
+  </div>
+{% endblock %}

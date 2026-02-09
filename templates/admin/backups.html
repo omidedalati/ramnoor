@@ -1,0 +1,318 @@
+{% extends "base.html" %}
+{% block title %}مدیریت بک‌آپ‌ها{% endblock %}
+
+{% block content %}
+<style>
+  :root{
+    --ink:#0f172a;
+    --muted:#475569;
+
+    --stroke: rgba(15,23,42,.14);
+    --stroke2: rgba(15,23,42,.20);
+
+    --surfaceA: rgba(248,250,252,.94);
+    --surfaceB: rgba(241,245,249,.92);
+    --surfaceC: rgba(226,232,240,.88);
+
+    --shadow: 0 18px 55px -46px rgba(2, 6, 23, 0.60);
+
+    --r-xl: 22px;
+    --r-lg: 18px;
+    --r-md: 14px;
+
+    --indigo: rgba(79,70,229,.85);
+    --amber: rgba(245,158,11,.92);
+    --emerald: rgba(16,185,129,.92);
+    --rose: rgba(244,63,94,.92);
+  }
+
+  /* Scrollbar */
+  .nice-scroll::-webkit-scrollbar{ width: 8px; height: 8px; }
+  .nice-scroll::-webkit-scrollbar-track{ background: transparent; }
+  .nice-scroll::-webkit-scrollbar-thumb{ background: rgba(100,116,139,.35); border-radius: 999px; }
+  .nice-scroll::-webkit-scrollbar-thumb:hover{ background: rgba(100,116,139,.55); }
+
+  .panel{
+    background: linear-gradient(180deg, var(--surfaceB), var(--surfaceA));
+    border: 1px solid var(--stroke);
+    border-radius: var(--r-xl);
+    box-shadow: var(--shadow);
+  }
+  .panel-soft{
+    background: linear-gradient(180deg, var(--surfaceC), var(--surfaceB));
+    border: 1px solid var(--stroke);
+    border-radius: var(--r-xl);
+    box-shadow: 0 16px 50px -48px rgba(2, 6, 23, 0.55);
+  }
+
+  .title-gradient{
+    background: linear-gradient(90deg, rgba(15,23,42,.98), rgba(15,23,42,.78), rgba(15,23,42,.55));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+
+  .mono{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+  .dir-ltr{ direction:ltr; unicode-bidi: plaintext; }
+
+  .chip{
+    display:inline-flex; align-items:center; gap:.4rem;
+    padding:.25rem .6rem;
+    border-radius: 999px;
+    background: rgba(255,255,255,.86);
+    border: 1px solid rgba(15,23,42,.14);
+    color: rgba(15,23,42,.78);
+    font-size: 11px;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  .chip-amber{
+    border-color: rgba(245,158,11,.25);
+    background: rgba(245,158,11,.12);
+    color: rgba(146,64,14,1);
+  }
+
+  .btn{
+    border-radius: var(--r-md);
+    padding: .7rem 1rem;
+    font-weight: 900;
+    font-size: 12px;
+    border: 1px solid var(--stroke);
+    background: rgba(255,255,255,.88);
+    color: rgba(15,23,42,.86);
+    transition: .12s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
+    white-space: nowrap;
+  }
+  .btn:hover{
+    background: rgba(255,255,255,.98);
+    border-color: var(--stroke2);
+    transform: translateY(-1px);
+  }
+
+  .btn-restore{
+    border-radius: 12px;
+    padding: .55rem .85rem;
+    font-weight: 1000;
+    font-size: 12px;
+    border: 1px solid rgba(244,63,94,.30);
+    background: rgba(244,63,94,.10);
+    color: rgba(159,18,57,1);
+    transition: .12s ease;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:.5rem;
+    white-space: nowrap;
+  }
+  .btn-restore:hover{
+    background: rgba(244,63,94,.16);
+    border-color: rgba(244,63,94,.42);
+    transform: translateY(-1px);
+  }
+
+  .search-wrap{
+    background: rgba(255,255,255,.90);
+    border: 1px solid var(--stroke);
+    border-radius: var(--r-lg);
+    box-shadow: 0 14px 45px -48px rgba(2, 6, 23, 0.65);
+    transition: .12s ease;
+    display:flex; align-items:center; gap:.65rem;
+    padding: .75rem .85rem;
+  }
+  .search-wrap:focus-within{
+    border-color: rgba(79,70,229,.55);
+    box-shadow: 0 0 0 4px rgba(79,70,229,.10), 0 14px 45px -48px rgba(2, 6, 23, 0.65);
+    background: rgba(255,255,255,.98);
+  }
+  .search-input{
+    width:100%;
+    background:transparent;
+    outline:none;
+    font-size: 13px;
+    color: rgba(15,23,42,.92);
+  }
+  .search-icon{ color: rgba(71,85,105,.9); }
+
+  .table-surface{
+    background: rgba(248,250,252,.90);
+    border: 1px solid rgba(15,23,42,.12);
+    border-radius: var(--r-xl);
+    overflow: hidden;
+  }
+  .thead{
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: rgba(241,245,249,.95);
+    border-bottom: 1px solid rgba(15,23,42,.10);
+  }
+  .row{
+    border-bottom: 1px solid rgba(15,23,42,.07);
+    transition: background-color .12s ease;
+    background: rgba(248,250,252,.86);
+  }
+  .row:nth-child(even){ background: rgba(241,245,249,.80); }
+  .row:hover{ background: rgba(255,255,255,.96); }
+
+  .empty{
+    background: rgba(248,250,252,.88);
+    border: 1px dashed rgba(15,23,42,.18);
+    border-radius: var(--r-xl);
+    padding: 2.2rem 1.5rem;
+    text-align: center;
+  }
+</style>
+
+<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+  {# ===== Header ===== #}
+  <div class="panel p-6 mb-5">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
+      <div class="min-w-0">
+        <div class="flex items-center gap-3 flex-wrap">
+          <a href="{{ url_for('admin.admin_edit', key=key) }}" class="btn">
+            <span class="mono">←</span>
+            بازگشت به ویرایش
+          </a>
+
+          <h2 class="text-2xl md:text-3xl font-black title-gradient">
+            مدیریت بک‌آپ‌ها
+          </h2>
+
+          <span class="chip chip-amber">
+            <i class="fa-solid fa-database"></i>
+            {{ key }}
+          </span>
+
+          {% if backups and backups|length > 0 %}
+            <span class="chip">
+              <i class="fa-solid fa-layer-group"></i>
+              {{ backups|length }} نسخه
+            </span>
+          {% endif %}
+        </div>
+
+        <p class="text-sm text-slate-700 mt-3 leading-6">
+          با بازگردانی یک نسخه، فایل فعلی جایگزین می‌شود. این عملیات برگشت‌پذیر نیست مگر اینکه دوباره از نسخه‌های دیگر استفاده کنید.
+        </p>
+
+        {% if message %}
+          <div class="mt-4 text-sm text-amber-900 bg-amber-100/70 border border-amber-300 rounded-2xl px-4 py-3">
+            <i class="fa-solid fa-circle-info ml-2"></i>
+            {{ message }}
+          </div>
+        {% endif %}
+      </div>
+
+      {# Search #}
+      {% if backups and backups|length > 0 %}
+      <div class="w-full md:w-[420px]">
+        <div class="search-wrap">
+          <i class="fa-solid fa-search search-icon"></i>
+          <input id="backupSearchInput" class="search-input" type="text"
+                 placeholder="جستجو در تاریخ/نام فایل بک‌آپ...">
+          <span id="backupCountBadge" class="chip hidden sm:inline-flex mono">0</span>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {# ===== List ===== #}
+  {% if backups and backups|length > 0 %}
+
+    <div class="panel-soft p-5">
+      <div class="table-surface">
+        <div class="max-h-[70vh] overflow-y-auto nice-scroll">
+          <table id="backupTable" class="w-full text-sm text-slate-900 border-collapse">
+            <thead class="thead text-[11px] font-extrabold text-slate-600 uppercase tracking-wider">
+              <tr>
+                <th class="p-3 text-right w-60">تاریخ و ساعت</th>
+                <th class="p-3 text-right">نام فایل بک‌آپ</th>
+                <th class="p-3 text-center w-40">عملیات</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {% for b in backups %}
+              <tr class="row backup-row"
+                  data-search="{{ ((b.label or '') ~ ' ' ~ (b.file or ''))|lower }}">
+                <td class="p-3 font-black text-slate-800 text-sm">
+                  {{ b.label }}
+                </td>
+
+                <td class="p-3">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="chip mono dir-ltr" title="{{ b.file }}">
+                      {{ b.file }}
+                    </span>
+                  </div>
+                </td>
+
+                <td class="p-3 text-center">
+                  <form method="post"
+                        action="{{ url_for('admin.admin_restore', key=key, backup_name=b.file) }}"
+                        onsubmit="return confirm('آیا مطمئن هستید که می‌خواهید این نسخه را بازگردانی کنید؟ تمامی تغییرات فعلی از بین خواهند رفت.');">
+                    <button type="submit" class="btn-restore">
+                      <i class="fa-solid fa-rotate-left"></i>
+                      بازگردانی
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+
+          </table>
+        </div>
+      </div>
+    </div>
+
+  {% else %}
+
+    <div class="empty">
+      <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-white/80 border border-slate-200 mb-3">
+        <i class="fa-solid fa-box-open text-xl text-slate-500"></i>
+      </div>
+      <div class="text-base font-black text-slate-800">هیچ بک‌آپی موجود نیست</div>
+      <div class="text-sm text-slate-600 mt-2">برای این جدول هنوز نسخه پشتیبان ذخیره نشده است.</div>
+    </div>
+
+  {% endif %}
+</div>
+
+<script>
+(function(){
+  const input = document.getElementById("backupSearchInput");
+  const table = document.getElementById("backupTable");
+  const badge = document.getElementById("backupCountBadge");
+  if (!input || !table) return;
+
+  const rows = Array.from(table.querySelectorAll("tbody tr.backup-row"));
+  const hay = rows.map(r => (r.getAttribute("data-search") || r.innerText || "").toLowerCase());
+
+  let rafId = null;
+  function apply(){
+    const q = (input.value || "").trim().toLowerCase();
+    let visible = 0;
+    for (let i=0;i<rows.length;i++){
+      const show = !q || hay[i].includes(q);
+      rows[i].style.display = show ? "" : "none";
+      if (show) visible++;
+    }
+    if (badge){
+      badge.textContent = `${visible} / ${rows.length}`;
+      badge.classList.toggle("hidden", rows.length === 0);
+    }
+  }
+
+  input.addEventListener("input", ()=>{
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(apply);
+  });
+
+  apply();
+})();
+</script>
+{% endblock %}

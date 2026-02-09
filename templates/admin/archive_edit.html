@@ -1,0 +1,318 @@
+{% extends "base.html" %}
+{% block title %}ویرایش محصول ارشیو - {{ item.product_name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto mt-10 px-4 pb-20">
+  <!-- Header -->
+  <div class="flex items-center justify-between mb-8">
+    <div>
+      <h1 class="text-3xl font-black text-slate-900">ویرایش محصول</h1>
+      <p class="text-sm text-slate-600 mt-2">{{ item.product_code }}</p>
+    </div>
+    <a href="{{ url_for('admin_archive.archive_detail', archive_id=item.id) }}" class="btn-soft px-4 py-2 rounded-lg">
+      بازگشت
+    </a>
+  </div>
+
+  <form id="editForm" action="{{ url_for('admin_archive.archive_update', archive_id=item.id) }}" method="POST" enctype="multipart/form-data" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Left: Image -->
+    <div class="surface p-6 rounded-2xl border border-slate-300/70 h-fit">
+      <div id="imagePreview">
+        {% if item.primary_image_base64 %}
+          <div class="w-full rounded-xl mb-4" style="aspect-ratio:3/4; background: linear-gradient(180deg, #f8fafc, #f1f5f9);">
+            <img id="imgElement" src="data:{{ item.primary_image_mime }};base64,{{ item.primary_image_base64 }}" alt="{{ item.product_name }}" class="w-full h-full object-cover rounded-xl block">
+          </div>
+        {% else %}
+          <div class="w-full rounded-xl flex items-center justify-center mb-4" style="aspect-ratio:3/4; background: linear-gradient(180deg, #f8fafc, #f1f5f9);">
+            <i class="fa-solid fa-image text-5xl text-slate-400"></i>
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="space-y-3">
+        <label class="block">
+          <span class="text-xs font-bold text-slate-600 block mb-2">تغییر عکس</span>
+          <input type="file" name="primary_image" accept="image/*"
+                 class="w-full input-soft rounded-xl px-4 py-2"
+                 onchange="previewImage(this)">
+        </label>
+      </div>
+    </div>
+
+    <!-- Right: Form -->
+    <div class="lg:col-span-2">
+      <div class="surface p-6 rounded-2xl border border-slate-300/70 mb-6">
+        <h2 class="text-xl font-black text-slate-900 mb-6">اطلاعات محصول</h2>
+
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-2">کد محصول</label>
+            <input type="text" name="product_code" value="{{ item.product_code }}"
+                   class="w-full input-soft rounded-xl px-4 py-2 text-sm" required>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-2">نام محصول</label>
+            <input type="text" name="product_name" value="{{ item.product_name }}"
+                   class="w-full input-soft rounded-xl px-4 py-2 text-sm" required>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-2">توضیح</label>
+            <textarea name="product_desc" rows="3"
+                      class="w-full input-soft rounded-xl px-4 py-2 text-sm">{{ item.product_desc or '' }}</textarea>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-2">گروه</label>
+              <input type="text" name="group_slug" value="{{ item.group_slug }}"
+                     class="w-full input-soft rounded-xl px-4 py-2 text-sm">
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-2">زیرشاخه</label>
+              <input type="text" name="subcategory_slug" value="{{ item.subcategory_slug or '' }}"
+                     class="w-full input-soft rounded-xl px-4 py-2 text-sm">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-2">قیمت نهایی (ریال)</label>
+              <input type="text" inputmode="decimal" name="final_price" value="{{ item.final_price }}"
+                     class="w-full input-soft rounded-xl px-4 py-2 text-sm decimal-input">
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-2">وزن (کیلوگرم)</label>
+              <input type="text" inputmode="decimal" name="total_weight_kg" value="{{ item.total_weight_kg or '' }}"
+                     class="w-full input-soft rounded-xl px-4 py-2 text-sm decimal-input">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOM Editor -->
+      <div class="surface p-6 rounded-2xl border border-slate-300/70 mb-6">
+        <h2 class="text-xl font-black text-slate-900 mb-6">لیست BOM</h2>
+
+        <div id="bomTableContainer" class="overflow-x-auto mb-4">
+          <table class="w-full text-xs" id="bomTable">
+            <thead>
+              <tr class="border-b border-slate-300/70 bg-slate-50/70">
+                <th class="text-right px-3 py-2 font-bold text-slate-800">ردیف</th>
+                <th class="text-right px-3 py-2 font-bold text-slate-800">نوع</th>
+                <th class="text-right px-3 py-2 font-bold text-slate-800">نام</th>
+                <th class="text-right px-3 py-2 font-bold text-slate-800">مقدار</th>
+                <th class="text-right px-3 py-2 font-bold text-slate-800">واحد</th>
+                <th class="text-right px-3 py-2 font-bold text-slate-800">قیمت واحد</th>
+                <th class="text-right px-3 py-2 font-bold text-slate-800">جمع</th>
+              </tr>
+            </thead>
+            <tbody id="bomTableBody">
+              <!-- Rows will be populated by JavaScript -->
+            </tbody>
+          </table>
+        </div>
+
+        <textarea id="bomJsonInput" name="bom_json" class="hidden">{{ bom_json|tojson }}</textarea>
+      </div>
+
+      <!-- Buttons -->
+      <input type="hidden" id="saveAsNew" name="save_as_new" value="">
+      <div class="flex gap-3">
+        <button type="submit" class="btn-primary flex-1 px-4 py-3 rounded-lg text-center font-bold text-white">
+          <i class="fa-solid fa-check"></i> ذخیره تغییرات
+        </button>
+        <button type="button" id="btnSaveAsNew" class="btn-emerald flex-1 px-4 py-3 rounded-lg text-center font-bold text-white">
+          <i class="fa-solid fa-copy"></i> ذخیره به عنوان محصول جدید
+        </button>
+        <button type="button" onclick="location.href='{{ url_for('admin_archive.archive_detail', archive_id=item.id) }}'"
+                class="btn-soft flex-1 px-4 py-3 rounded-lg text-center font-bold">
+          انصراف
+        </button>
+      </div>
+
+      <script>
+        const form = document.getElementById('editForm');
+        const saveAsNewInput = document.getElementById('saveAsNew');
+        document.getElementById('btnSaveAsNew').addEventListener('click', (e) => {
+          if(!confirm('این عملیات یک محصول جدید در آرشیو ایجاد میکند. ادامه می‌دهید؟')) return;
+          saveAsNewInput.value = '1';
+          form.requestSubmit();
+        });
+
+        const DIGIT_MAP = {
+          "۰":"0","۱":"1","۲":"2","۳":"3","۴":"4","۵":"5","۶":"6","۷":"7","۸":"8","۹":"9",
+          "٠":"0","١":"1","٢":"2","٣":"3","٤":"4","٥":"5","٦":"6","٧":"7","٨":"8","٩":"9"
+        };
+        function normalizeDecimal(raw){
+          let s = String(raw || "");
+          s = s.replace(/[۰-۹٠-٩]/g, d => DIGIT_MAP[d] || d);
+          s = s.replace(/٬/g, "").replace(/,/g, "").replace(/٫/g, ".").trim();
+          return s;
+        }
+        function normalizeDecimalInputs(){
+          document.querySelectorAll("input.decimal-input").forEach((input) => {
+            input.value = normalizeDecimal(input.value);
+          });
+        }
+
+        // Intercept form submit to handle JSON response gracefully
+        form.addEventListener('submit', async (ev) => {
+          ev.preventDefault();
+          normalizeDecimalInputs();
+          const btn = document.activeElement;
+          const fm = new FormData(form);
+          try {
+            const res = await fetch(form.action, {
+              method: 'POST',
+              body: fm
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+              if (data && data.error === 'duplicate_name') {
+                alert('خطا: نام محصول تکراری است. لطفاً نام دیگری انتخاب کنید.');
+                saveAsNewInput.value = '';
+                return;
+              }
+              alert('خطا: ' + (data && data.error ? data.error : 'عملیات ناموفق'));
+              saveAsNewInput.value = '';
+              return;
+            }
+
+            if (data && data.archive_id) {
+              alert('محصول جدید ایجاد شد ✅');
+              // redirect to detail page of new archive
+              location.href = '/admin/archive/' + data.archive_id + '/view';
+              return;
+            }
+
+            alert(data.message || 'ثبت شد ✅');
+            saveAsNewInput.value = '';
+            location.reload();
+          } catch (e) {
+            alert('خطا: ' + e.message);
+            saveAsNewInput.value = '';
+          }
+        });
+      </script>
+    </div>
+  </form>
+</div>
+
+<style>
+  .surface {
+    background: linear-gradient(180deg, rgba(241,245,249,.96), rgba(226,232,240,.96));
+    border: 1px solid rgba(15,23,42,.16);
+    box-shadow: 0 18px 55px -42px rgba(2, 6, 23, 0.60), 0 2px 0 rgba(255,255,255,0.35) inset;
+  }
+
+  .input-soft {
+    background: rgba(248,250,252,.96);
+    border: 1px solid rgba(15,23,42,.14);
+    transition: .12s ease;
+  }
+
+  .input-soft:focus {
+    outline: none;
+    border-color: rgba(79,70,229,.55);
+    box-shadow: 0 0 0 4px rgba(79,70,229,.10);
+  }
+
+  .btn-soft {
+    background: rgba(248,250,252,.90);
+    border: 1px solid rgba(15,23,42,.16);
+    color: rgba(15,23,42,.80);
+    transition: .12s ease;
+  }
+
+  .btn-soft:hover {
+    background: rgba(255,255,255,.96);
+    border-color: rgba(15,23,42,.22);
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, rgba(79,70,229,.90), rgba(67,56,202,.90));
+    border: 1px solid rgba(79,70,229,.50);
+    color: white;
+    transition: .12s ease;
+  }
+
+  .btn-primary:hover {
+    background: linear-gradient(135deg, rgba(79,70,229,.98), rgba(67,56,202,.98));
+    box-shadow: 0 8px 24px -8px rgba(79,70,229,.40);
+  }
+</style>
+
+<script>
+  const bomJsonInput = document.getElementById('bomJsonInput');
+  const bomTableBody = document.getElementById('bomTableBody');
+
+  function renderBomTable() {
+    try {
+      const bom = JSON.parse(bomJsonInput.value || '[]');
+      bomTableBody.innerHTML = '';
+
+      bom.forEach((line, idx) => {
+        const row = document.createElement('tr');
+        row.className = 'border-b border-slate-200/70';
+        row.innerHTML = `
+          <td class="px-3 py-2">${idx + 1}</td>
+          <td class="px-3 py-2">${line.type || '—'}</td>
+          <td class="px-3 py-2 font-bold">${line.name || '—'}</td>
+          <td class="px-3 py-2 text-center">${line.qty || 0}</td>
+          <td class="px-3 py-2">${line.unit || '—'}</td>
+          <td class="px-3 py-2 text-center font-mono">${(line.unit_price || 0).toLocaleString('fa-IR')}</td>
+          <td class="px-3 py-2 text-center font-mono font-bold">${(line.total || 0).toLocaleString('fa-IR')}</td>
+        `;
+        bomTableBody.appendChild(row);
+      });
+    } catch (e) {
+      console.error('BOM parse error:', e);
+    }
+  }
+
+  function previewImage(input) {
+    if (input.files && input.files[0]) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const preview = document.getElementById('imagePreview');
+        preview.innerHTML = `
+          <img src="${e.target.result}" alt="Preview" class="w-full rounded-xl mb-4">
+        `;
+      };
+      reader.readAsDataURL(input.files[0]);
+    }
+  }
+
+  document.getElementById('editForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    normalizeDecimalInputs();
+
+    const formData = new FormData(document.getElementById('editForm'));
+
+    try {
+      const res = await fetch(`/admin/archive/{{ item.id }}/update`, {
+        method: 'POST',
+        body: formData
+      });
+
+      const data = await res.json();
+      if (data.ok) {
+        alert('ذخیره شد');
+        window.location.href = '{{ url_for('admin_archive.archive_detail', archive_id=item.id) }}';
+      } else {
+        alert('خطا: ' + (data.error || 'نامشخص'));
+      }
+    } catch (e) {
+      alert('خطا: ' + e.message);
+    }
+  });
+
+  // Initial render
+  renderBomTable();
+</script>
+
+{% endblock %}

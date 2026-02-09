@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>شماتیک پایگاه داده - سیستم محاسبه قیمت</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-box {
+            background: #f5f7fa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            border-left: 4px solid #667eea;
+        }
+
+        .stat-box .number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-box .label {
+            font-size: 12px;
+            color: #999;
+            margin-top: 5px;
+            text-transform: uppercase;
+        }
+
+        .diagram {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .table-card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .table-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+        }
+
+        .table-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .table-name {
+            font-size: 16px;
+            margin-bottom: 5px;
+        }
+
+        .table-count {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .table-body {
+            padding: 0;
+        }
+
+        .column {
+            padding: 12px 15px;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .column:last-child {
+            border-bottom: none;
+        }
+
+        .column-name {
+            font-weight: 500;
+            color: #333;
+            flex: 1;
+        }
+
+        .column-type {
+            background: #f0f0f0;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 11px;
+            color: #666;
+            margin: 0 8px;
+        }
+
+        .column-flags {
+            display: flex;
+            gap: 4px;
+        }
+
+        .flag {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 10px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .flag.pk {
+            background: #e8f5e9;
+            color: #2e7d32;
+            border: 1px solid #4caf50;
+        }
+
+        .flag.fk {
+            background: #fff3e0;
+            color: #e65100;
+            border: 1px solid #ff9800;
+        }
+
+        .flag.unique {
+            background: #f3e5f5;
+            color: #6a1b9a;
+            border: 1px solid #9c27b0;
+        }
+
+        .flag.index {
+            background: #e3f2fd;
+            color: #0d47a1;
+            border: 1px solid #2196f3;
+        }
+
+        .relationships {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        .relationships h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 20px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .relationship-item {
+            padding: 15px;
+            margin-bottom: 10px;
+            background: #f9f9f9;
+            border-radius: 6px;
+            border-left: 4px solid #667eea;
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .relationship-item.verified {
+            border-left-color: #4caf50;
+            background: #f1f8f4;
+        }
+
+        .relationship-item.broken {
+            border-left-color: #f44336;
+            background: #fdeaea;
+        }
+
+        .table-from {
+            background: #667eea;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 12px;
+            text-align: center;
+            min-width: 120px;
+        }
+
+        .relationship-arrow {
+            text-align: center;
+            font-size: 18px;
+            color: #999;
+        }
+
+        .relationship-arrow.verified {
+            color: #4caf50;
+        }
+
+        .relationship-arrow.broken {
+            color: #f44336;
+        }
+
+        .table-to {
+            background: #764ba2;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 12px;
+            text-align: center;
+            min-width: 120px;
+        }
+
+        .relationship-details {
+            background: white;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 11px;
+            color: #666;
+        }
+
+        .relationship-details div {
+            margin: 3px 0;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 10px;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .status-badge.success {
+            background: #4caf50;
+            color: white;
+        }
+
+        .status-badge.error {
+            background: #f44336;
+            color: white;
+        }
+
+        .legend {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        .legend h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        .legend-items {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+        }
+
+        .legend-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            font-size: 11px;
+        }
+
+        .notes {
+            background: #fffde7;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            border-left: 4px solid #fbc02d;
+        }
+
+        .notes h2 {
+            color: #f57f17;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .notes ul {
+            margin-right: 20px;
+            font-size: 13px;
+            color: #333;
+            line-height: 1.8;
+        }
+
+        .notes li {
+            margin-bottom: 8px;
+        }
+
+        @media (max-width: 768px) {
+            .diagram {
+                grid-template-columns: 1fr;
+            }
+
+            .relationship-item {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 شماتیک پایگاه داده</h1>
+            <p>سیستم مدیریت محصولات سفارشی و محاسبه قیمت</p>
+            <div class="stats">
+                <div class="stat-box">
+                    <div class="number">7</div>
+                    <div class="label">جدول</div>
+                </div>
+                <div class="stat-box">
+                    <div class="number">13</div>
+                    <div class="label">ارتباط</div>
+                </div>
+                <div class="stat-box">
+                    <div class="number">100%</div>
+                    <div class="label">تحقق شده</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="legend">
+            <h2>📋 توضیح نشانه‌ها</h2>
+            <div class="legend-items">
+                <div class="legend-item">
+                    <div class="flag pk">PK</div>
+                    <span>Primary Key (کلید اصلی)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="flag fk">FK</div>
+                    <span>Foreign Key (کلید خارجی)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="flag unique">U</div>
+                    <span>Unique (یکتا)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="flag index">I</div>
+                    <span>Index (شاخص)</span>
+                </div>
+            </div>
+        </div>
+
+        <h2 style="color: white; margin-bottom: 20px; font-size: 22px;">📁 جداول</h2>
+        <div class="diagram">
+            <!-- User جدول -->
+            <div class="table-card">
+                <div class="table-header">
+                    <div class="table-name">👤 User</div>
+                    <div class="table-count">جدول کاربران</div>
+                </div>
+                <div class="table-body">
+                    <div class="column">
+                        <span class="column-name">id</span>
+                        <span class="column-type">Integer</span>
+                        <div class="column-flags"><span class="flag pk">PK</span></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">username</span>
+                        <span class="column-type">String(80)</span>
+                        <div class="column-flags"><span class="flag unique">U</span><span class="flag index">I</span></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">role</span>
+                        <span class="column-type">String(32)</span>
+                        <div class="column-flags"></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">roles</span>
+                        <span class="column-type">String(255)</span>
+                        <div class="column-flags"></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">password_hash</span>
+                        <span class="column-type">String(255)</span>
+                        <div class="column-flags"></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">is_active</span>
+                        <span class="column-type">Boolean</span>
+                        <div class="column-flags"></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">created_at</span>
+                        <span class="column-type">DateTime</span>
+                        <div class="column-flags"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CustomProduct جدول -->
+            <div class="table-card">
+                <div class="table-header">
+                    <div class="table-name">📦 CustomProduct</div>
+                    <div class="table-count">محصولات سفارشی</div>
+                </div>
+                <div class="table-body">
+                    <div class="column">
+                        <span class="column-name">id</span>
+                        <span class="column-type">Integer</span>
+                        <div class="column-flags"><span class="flag pk">PK</span></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">product_code</span>
+                        <span class="column-type">String(64)</span>
+                        <div class="column-flags"><span class="flag unique">U</span><span class="flag index">I</span></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">name</span>
+                        <span class="column-type">String(255)</span>
+                        <div class="column-flags"></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">created_by_user_id</span>
+                        <span class="column-type">Integer</span>
+                        <div class="column-flags"><span class="flag fk">FK</span><span class="flag index">I</span></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">primary_attachment_id</span>
+                        <span class="column-type">Integer</span>
+                        <div class="column-flags"><span class="flag fk">FK</span><span class="flag index">I</span></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">created_at</span>
+                        <span class="column-type">DateTime</span>
+                        <div class="column-flags"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CustomProductLine جدول -->
+            <div class="table-card">
+                <div class="table-header">
+                    <div class="table-name">📝 CustomProductLine</div>
+                    <div class="table-count">سطرهای BOM</div>
+                </div>
+                <div class="table-body">
+                    <div class="column">
+                        <span class="column-name">id</span>
+                        <span class="column-type">Integer</span>
+                        <div class="column-flags"><span class="flag pk">PK</span></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">product_id</span>
+                        <span class="column-type">Integer</span>
+                        <div class="column-flags"><span class="flag fk">FK</span><span class="flag index">I</span></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">line_key</span>
+                        <span class="column-type">String(80)</span>
+                        <div class="column-flags"><span class="flag unique">U</span></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">line_kind</span>
+                        <span class="column-type">String(32)</span>
+                        <div class="column-flags"><span class="flag index">I</span></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">dataset_key</span>
+                        <span class="column-type">String(64)</span>
+                        <div class="column-flags"><span class="flag index">I</span></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">item_key</span>
+                        <span class="column-type">String(128)</span>
+                        <div class="column-flags"><span class="flag index">I</span></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">qty, unit_price</span>
+                        <span class="column-type">Float</span>
+                        <div class="column-flags"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CustomProductAttachment جدول -->
+            <div class="table-card">
+                <div class="table-header">
+                    <div class="table-name">🖼️ CustomProductAttachment</div>
+                    <div class="table-count">تصاویر محصول</div>
+                </div>
+                <div class="table-body">
+                    <div class="column">
+                        <span class="column-name">id</span>
+                        <span class="column-type">Integer</span>
+                        <div class="column-flags"><span class="flag pk">PK</span></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">product_id</span>
+                        <span class="column-type">Integer</span>
+                        <div class="column-flags"><span class="flag fk">FK</span><span class="flag index">I</span></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">filename</span>
+                        <span class="column-type">String(255)</span>
+                        <div class="column-flags"></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">data</span>
+                        <span class="column-type">LargeBinary (BLOB)</span>
+                        <div class="column-flags"></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">is_primary</span>
+                        <span class="column-type">Boolean</span>
+                        <div class="column-flags"><span class="flag index">I</span></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">uploaded_at</span>
+                        <span class="column-type">DateTime</span>
+                        <div class="column-flags"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CustomProductArchive جدول -->
+            <div class="table-card">
+                <div class="table-header">
+                    <div class="table-name">📚 CustomProductArchive</div>
+                    <div class="table-count">ارشیو محصولات</div>
+                </div>
+                <div class="table-body">
+                    <div class="column">
+                        <span class="column-name">id</span>
+                        <span class="column-type">Integer</span>
+                        <div class="column-flags"><span class="flag pk">PK</span></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">product_code</span>
+                        <span class="column-type">String(64)</span>
+                        <div class="column-flags"><span class="flag unique">U</span><span class="flag index">I</span></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">original_product_id</span>
+                        <span class="column-type">Integer</span>
+                        <div class="column-flags"><span class="flag fk">FK</span><span class="flag index">I</span></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">bom_json</span>
+                        <span class="column-type">JSON</span>
+                        <div class="column-flags"></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">final_price</span>
+                        <span class="column-type">Float</span>
+                        <div class="column-flags"></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">version</span>
+                        <span class="column-type">Integer</span>
+                        <div class="column-flags"></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">created_by_user_id</span>
+                        <span class="column-type">Integer</span>
+                        <div class="column-flags"><span class="flag fk">FK</span><span class="flag index">I</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CustomProductDraft جدول -->
+            <div class="table-card">
+                <div class="table-header">
+                    <div class="table-name">📄 CustomProductDraft</div>
+                    <div class="table-count">درفت‌های محصول</div>
+                </div>
+                <div class="table-body">
+                    <div class="column">
+                        <span class="column-name">id</span>
+                        <span class="column-type">Integer</span>
+                        <div class="column-flags"><span class="flag pk">PK</span></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">draft_name</span>
+                        <span class="column-type">String(255)</span>
+                        <div class="column-flags"></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">bom_json</span>
+                        <span class="column-type">JSON</span>
+                        <div class="column-flags"></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">created_by_user_id</span>
+                        <span class="column-type">Integer</span>
+                        <div class="column-flags"><span class="flag fk">FK</span><span class="flag index">I</span></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">created_at</span>
+                        <span class="column-type">DateTime</span>
+                        <div class="column-flags"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CustomProductSettings جدول -->
+            <div class="table-card">
+                <div class="table-header">
+                    <div class="table-name">⚙️ CustomProductSettings</div>
+                    <div class="table-count">تنظیمات هزینه‌ها</div>
+                </div>
+                <div class="table-body">
+                    <div class="column">
+                        <span class="column-name">id</span>
+                        <span class="column-type">Integer</span>
+                        <div class="column-flags"><span class="flag pk">PK</span></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">user_id</span>
+                        <span class="column-type">Integer</span>
+                        <div class="column-flags"><span class="flag fk">FK</span><span class="flag unique">U</span><span class="flag index">I</span></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">laser_lift_fee</span>
+                        <span class="column-type">Float</span>
+                        <div class="column-flags"></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">felt_price_per_kg</span>
+                        <span class="column-type">Float</span>
+                        <div class="column-flags"></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">labor_price_per_hour</span>
+                        <span class="column-type">Float</span>
+                        <div class="column-flags"></div>
+                    </div>
+                    <div class="column">
+                        <span class="column-name">galvanize_price_per_kg_by_thickness_mm</span>
+                        <span class="column-type">JSON</span>
+                        <div class="column-flags"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="relationships">
+            <h2>🔗 ارتباطات جداول</h2>
+
+            <div class="relationship-item verified">
+                <div class="table-from">User</div>
+                <div class="relationship-arrow verified">→ 1:N</div>
+                <div class="table-to">CustomProduct</div>
+                <div class="relationship-details">
+                    <div><strong>created_by_user_id</strong> → user.id</div>
+                    <div><span class="status-badge success">✓ تحقق شده</span></div>
+                </div>
+            </div>
+
+            <div class="relationship-item verified">
+                <div class="table-from">CustomProduct</div>
+                <div class="relationship-arrow verified">→ 1:N</div>
+                <div class="table-to">CustomProductLine</div>
+                <div class="relationship-details">
+                    <div><strong>product_id</strong> → custom_product.id</div>
+                    <div>Cascade delete فعال</div>
+                    <div><span class="status-badge success">✓ تحقق شده</span></div>
+                </div>
+            </div>
+
+            <div class="relationship-item verified">
+                <div class="table-from">CustomProduct</div>
+                <div class="relationship-arrow verified">→ 1:N</div>
+                <div class="table-to">CustomProductAttachment</div>
+                <div class="relationship-details">
+                    <div><strong>product_id</strong> → custom_product.id</div>
+                    <div>Cascade delete فعال</div>
+                    <div><span class="status-badge success">✓ تحقق شده</span></div>
+                </div>
+            </div>
+
+            <div class="relationship-item verified">
+                <div class="table-from">CustomProduct</div>
+                <div class="relationship-arrow verified">→ 1:1</div>
+                <div class="table-to">CustomProductAttachment</div>
+                <div class="relationship-details">
+                    <div><strong>primary_attachment_id</strong> → custom_product_attachment.id</div>
+                    <div>عکس اصلی محصول</div>
+                    <div><span class="status-badge success">✓ تحقق شده</span></div>
+                </div>
+            </div>
+
+            <div class="relationship-item verified">
+                <div class="table-from">CustomProductArchive</div>
+                <div class="relationship-arrow verified">→ N:1</div>
+                <div class="table-to">CustomProduct</div>
+                <div class="relationship-details">
+                    <div><strong>original_product_id</strong> → custom_product.id</div>
+                    <div>ارشیو ممکن است null باشد</div>
+                    <div><span class="status-badge success">✓ تحقق شده</span></div>
+                </div>
+            </div>
+
+            <div class="relationship-item verified">
+                <div class="table-from">CustomProductArchive</div>
+                <div class="relationship-arrow verified">→ N:1</div>
+                <div class="table-to">User</div>
+                <div class="relationship-details">
+                    <div><strong>created_by_user_id</strong> → user.id</div>
+                    <div>کاربری که ارشیو را ایجاد کرد</div>
+                    <div><span class="status-badge success">✓ تحقق شده</span></div>
+                </div>
+            </div>
+
+            <div class="relationship-item verified">
+                <div class="table-from">CustomProductDraft</div>
+                <div class="relationship-arrow verified">→ N:1</div>
+                <div class="table-to">User</div>
+                <div class="relationship-details">
+                    <div><strong>created_by_user_id</strong> → user.id</div>
+                    <div>کاربری که درفت را ایجاد کرد</div>
+                    <div><span class="status-badge success">✓ تحقق شده</span></div>
+                </div>
+            </div>
+
+            <div class="relationship-item verified">
+                <div class="table-from">CustomProductSettings</div>
+                <div class="relationship-arrow verified">→ 1:1</div>
+                <div class="table-to">User</div>
+                <div class="relationship-details">
+                    <div><strong>user_id</strong> → user.id (UNIQUE)</div>
+                    <div>هر کاربر یک تنظیمات دارد</div>
+                    <div><span class="status-badge success">✓ تحقق شده</span></div>
+                </div>
+            </div>
+
+            <div class="relationship-item verified">
+                <div class="table-from">CustomProductLine</div>
+                <div class="relationship-arrow verified">→ Reference</div>
+                <div class="table-to">Dataset</div>
+                <div class="relationship-details">
+                    <div><strong>dataset_key + item_key</strong> → خارج دیتابیس</div>
+                    <div>ارجاع به دیتاست‌های خارجی (Excel)</div>
+                    <div><span class="status-badge success">✓ تحقق شده</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="notes">
+            <h2>📌 نکات مهم</h2>
+            <ul>
+                <li><strong>CustomProductArchive.bom_json:</strong> snapshot از BOM در لحظه ارشیو - هنگام تغییر قیمت دیتاست، این JSON updatet می‌شود</li>
+                <li><strong>CustomProductArchive.version:</strong> برای optimistic concurrency control - هر update نسخه را increment می‌کند</li>
+                <li><strong>CustomProductLine.dataset_key + item_key:</strong> ارتباط به دیتاست‌های خارجی (sheet, pipe, laser, etc.)</li>
+                <li><strong>CustomProductSettings:</strong> هر کاربر می‌تواند تنظیمات هزینه‌های شخصی داشته باشد</li>
+                <li><strong>Cascade Delete:</strong> حذف محصول، تمام خطوط و تصاویر را نیز حذف می‌کند</li>
+                <li><strong>BOM Recompute:</strong> وقتی دیتاست تغییر می‌کند، تمام ارشیوهای matching update می‌شوند (UPDATE via SQL)</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // Animation on load
+        document.addEventListener('DOMContentLoaded', () => {
+            const cards = document.querySelectorAll('.table-card, .relationship-item');
+            cards.forEach((card, index) => {
+                card.style.opacity = '0';
+                card.style.animation = `fadeIn 0.5s ease-out ${index * 50}ms forwards`;
+            });
+        });
+
+        // Add animation
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes fadeIn {
+                from {
+                    opacity: 0;
+                    transform: translateY(20px);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>

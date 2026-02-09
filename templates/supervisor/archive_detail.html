@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}جزئیات آرشیو - سرپرست{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 py-8">
+  <div class="flex items-center justify-between mb-6">
+    <h1 class="text-2xl font-black text-slate-900">{{ item.product_name }}</h1>
+    <div class="flex items-center gap-2">
+      <a href="{{ url_for('supervisor.supervisor_archive.archives_group', group_slug=item.group_slug) }}" class="text-sm font-bold text-indigo-700">بازگشت</a>
+      <a href="{{ url_for('supervisor.supervisor_pricing.customer_pricing', archive_id=item.id) }}" class="btn-primary px-3 py-2 rounded-xl text-xs font-black text-white">قیمت‌گذاری</a>
+    </div>
+  </div>
+
+  <div class="bg-white/90 border border-slate-200/70 rounded-2xl p-5 shadow-sm">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div>
+        <div class="text-xs text-slate-500 font-mono">{{ item.product_code }}</div>
+        <div class="text-sm text-slate-700 mt-2">{{ item.product_desc }}</div>
+        <div class="text-sm text-slate-800 mt-3">قیمت فعلی: <span class="font-mono">{{ item.final_price }}</span></div>
+      </div>
+      <div class="w-full h-56 rounded-xl overflow-hidden border border-slate-200/70 bg-slate-100">
+        {% if item.primary_image_base64 %}
+          <img src="data:{{ item.primary_image_mime }};base64,{{ item.primary_image_base64 }}" class="w-full h-full object-cover" />
+        {% else %}
+          <div class="w-full h-full flex items-center justify-center text-slate-400 text-xs">No Image</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block title %}جزئیات محصول ارشیو - {{ item.product_name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto mt-10 px-4 pb-20">
+  <!-- Header -->
+  <div class="flex items-center justify-between mb-8">
+    <div>
+      <h1 class="text-3xl font-black text-slate-900">{{ item.product_name }}</h1>
+      <p class="text-sm text-slate-600 mt-2">کد: {{ item.product_code }}</p>
+    </div>
+    <a href="{{ url_for('admin_archive.archives_list') }}" class="btn-soft px-4 py-2 rounded-lg">
+      بازگشت به لیست
+    </a>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Left: Image -->
+    <div class="surface p-6 rounded-2xl border border-slate-300/70 h-fit">
+      {% if item.primary_image_base64 %}
+        <div class="w-full rounded-xl mb-4" style="aspect-ratio:3/4; background: linear-gradient(180deg, #f8fafc, #f1f5f9);">
+          <img src="data:{{ item.primary_image_mime }};base64,{{ item.primary_image_base64 }}" alt="{{ item.product_name }}" class="w-full h-full object-cover rounded-xl block">
+        </div>
+      {% else %}
+        <div class="w-full rounded-xl flex items-center justify-center mb-4" style="aspect-ratio:3/4; background: linear-gradient(180deg, #f8fafc, #f1f5f9);">
+          <i class="fa-solid fa-image text-5xl text-slate-400"></i>
+        </div>
+      {% endif %}
+
+      <div class="space-y-3">
+        <div>
+          <p class="text-xs font-bold text-slate-600">فایل عکس</p>
+          <p class="text-sm text-slate-800 font-mono break-all">{{ item.primary_image_filename }}</p>
+        </div>
+        <div>
+          <p class="text-xs font-bold text-slate-600">نوع</p>
+          <p class="text-sm text-slate-800">{{ item.primary_image_mime }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Details & BOM -->
+    <div class="lg:col-span-2">
+      <!-- Product Info -->
+      <div class="surface p-6 rounded-2xl border border-slate-300/70 mb-6">
+        <h2 class="text-xl font-black text-slate-900 mb-4">اطلاعات محصول</h2>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <p class="text-xs font-bold text-slate-600">کد محصول</p>
+            <p class="text-sm text-slate-800 font-mono">{{ item.product_code }}</p>
+          </div>
+
+          <div>
+            <p class="text-xs font-bold text-slate-600">گروه</p>
+            <p class="text-sm text-slate-800">{{ item.group_slug or '—' }}</p>
+          </div>
+
+          <div>
+            <p class="text-xs font-bold text-slate-600">زیرشاخه</p>
+            <p class="text-sm text-slate-800">{{ item.subcategory_slug or '—' }}</p>
+          </div>
+
+          <div>
+            <p class="text-xs font-bold text-slate-600">قیمت نهایی</p>
+            <p class="text-sm font-black text-indigo-800">{{ "{:,}".format(item.final_price | int) }}</p>
+          </div>
+
+          <div>
+            <p class="text-xs font-bold text-slate-600">وزن (کیلوگرم)</p>
+            <p class="text-sm text-slate-800">{{ item.total_weight_kg or '—' }}</p>
+          </div>
+
+          <div>
+            <p class="text-xs font-bold text-slate-600">تاریخ ایجاد</p>
+            <p class="text-sm text-slate-800">{{ item.created_at | to_jalali if item.created_at else '—' }}</p>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-4 border-t border-slate-200/70">
+          <p class="text-xs font-bold text-slate-600 mb-2">توضیح</p>
+          <p class="text-sm text-slate-700">{{ item.product_desc or '—' }}</p>
+        </div>
+
+        <div class="mt-6 flex gap-3">
+          <a href="{{ url_for('admin_archive.archive_edit', archive_id=item.id) }}"
+             class="btn-primary flex-1 px-4 py-2 rounded-lg text-center font-bold text-white">
+            <i class="fa-solid fa-pen"></i> ویرایش
+          </a>
+          <button onclick="deleteArchive({{ item.id }})"
+                  class="btn-danger flex-1 px-4 py-2 rounded-lg font-bold text-white">
+            <i class="fa-solid fa-trash-can"></i> حذف
+          </button>
+        </div>
+      </div>
+
+      <!-- BOM Table -->
+      <div class="surface p-6 rounded-2xl border border-slate-300/70">
+        <h2 class="text-xl font-black text-slate-900 mb-4">لیست BOM</h2>
+
+        {% if bom_json %}
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead>
+                <tr class="border-b border-slate-300/70 bg-slate-50/70">
+                  <th class="text-right px-3 py-2 font-bold text-slate-800">ردیف</th>
+                  <th class="text-right px-3 py-2 font-bold text-slate-800">نوع</th>
+                  <th class="text-right px-3 py-2 font-bold text-slate-800">نام</th>
+                  <th class="text-right px-3 py-2 font-bold text-slate-800">مقدار</th>
+                  <th class="text-right px-3 py-2 font-bold text-slate-800">واحد</th>
+                  <th class="text-right px-3 py-2 font-bold text-slate-800">قیمت واحد</th>
+                  <th class="text-right px-3 py-2 font-bold text-slate-800">جمع</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for line in bom_json %}
+                  <tr class="border-b border-slate-200/70">
+                    <td class="px-3 py-2">{{ loop.index }}</td>
+                    <td class="px-3 py-2">{{ line.get('type', '—') }}</td>
+                    <td class="px-3 py-2 font-bold">{{ line.get('name', '—') }}</td>
+                    <td class="px-3 py-2 text-center">{{ line.get('qty', 0) }}</td>
+                    <td class="px-3 py-2">{{ line.get('unit', '—') }}</td>
+                    <td class="px-3 py-2 text-center font-mono">{{ "{:,}".format(line.get('unit_price', 0) | int) }}</td>
+                    <td class="px-3 py-2 text-center font-mono font-bold">{{ "{:,}".format(line.get('total', 0) | int) }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="text-slate-600 italic">لیست BOM خالی است</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .surface {
+    background: linear-gradient(180deg, rgba(241,245,249,.96), rgba(226,232,240,.96));
+    border: 1px solid rgba(15,23,42,.16);
+    box-shadow: 0 18px 55px -42px rgba(2, 6, 23, 0.60), 0 2px 0 rgba(255,255,255,0.35) inset;
+  }
+
+  .btn-soft {
+    background: rgba(248,250,252,.90);
+    border: 1px solid rgba(15,23,42,.16);
+    color: rgba(15,23,42,.80);
+    transition: .12s ease;
+  }
+
+  .btn-soft:hover {
+    background: rgba(255,255,255,.96);
+    border-color: rgba(15,23,42,.22);
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, rgba(79,70,229,.90), rgba(67,56,202,.90));
+    border: 1px solid rgba(79,70,229,.50);
+    color: white;
+    transition: .12s ease;
+  }
+
+  .btn-primary:hover {
+    background: linear-gradient(135deg, rgba(79,70,229,.98), rgba(67,56,202,.98));
+    box-shadow: 0 8px 24px -8px rgba(79,70,229,.40);
+  }
+
+  .btn-danger {
+    background: linear-gradient(135deg, rgba(220,38,38,.90), rgba(185,28,28,.90));
+    border: 1px solid rgba(220,38,38,.50);
+    color: white;
+    transition: .12s ease;
+  }
+
+  .btn-danger:hover {
+    background: linear-gradient(135deg, rgba(220,38,38,.98), rgba(185,28,28,.98));
+    box-shadow: 0 8px 24px -8px rgba(220,38,38,.40);
+  }
+</style>
+
+<script>
+  function deleteArchive(archiveId) {
+    if (!confirm('حذف این محصول؟')) return;
+
+    fetch(`/admin/archive/${archiveId}/delete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    })
+    .then(r => r.json())
+    .then(data => {
+      if (data.ok) {
+        window.location.href = '{{ url_for('admin_archive.archives_list') }}';
+      } else {
+        alert('خطا در حذف: ' + (data.error || 'نامشخص'));
+      }
+    })
+    .catch(e => alert('خطا: ' + e.message));
+  }
+</script>
+
+{% endblock %}

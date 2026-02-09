@@ -1,0 +1,345 @@
+{% extends "base.html" %}
+{% block title %}سفارش‌های مشتریان{% endblock %}
+{% block content %}
+<style>
+  /* --- هماهنگ با تم قبلی: شیشه‌ای + گرادیان ایندگو/ویولت + مرز نرم --- */
+  .glass{
+    background: rgba(255,255,255,.78);
+    border: 1px solid rgba(15,23,42,.12);
+    border-radius: 20px;
+    box-shadow: 0 1px 0 rgba(15,23,42,.04);
+    backdrop-filter: blur(10px);
+  }
+  .panel{
+    border-radius: 22px;
+    border: 1px solid rgba(15,23,42,.10);
+    background: rgba(255,255,255,.72);
+    box-shadow: 0 1px 0 rgba(15,23,42,.04);
+  }
+  .chip{
+    display:inline-flex; align-items:center; gap:.45rem;
+    padding:.35rem .6rem;
+    border-radius: 999px;
+    background: rgba(255,255,255,.7);
+    border: 1px solid rgba(15,23,42,.10);
+    font-size: 11px;
+    font-weight: 900;
+    color: rgba(15,23,42,.70);
+  }
+  .input-soft{
+    width: 100%;
+    background: rgba(248,250,252,.96);
+    border: 1px solid rgba(15,23,42,.14);
+    border-radius: 14px;
+    padding: .75rem .9rem;
+    font-size: 13px;
+    outline: none;
+    transition: box-shadow .15s ease, border-color .15s ease, transform .15s ease;
+  }
+  .input-soft:focus{
+    border-color: rgba(79,70,229,.55);
+    box-shadow: 0 0 0 4px rgba(79,70,229,.10);
+  }
+
+  .customer-card{
+    border-radius: 22px;
+    border: 1px solid rgba(15,23,42,.10);
+    background: rgba(255,255,255,.78);
+    overflow: hidden;
+    transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+  }
+  .customer-card:hover{
+    transform: translateY(-1px);
+    box-shadow: 0 14px 30px rgba(15,23,42,.06);
+    border-color: rgba(79,70,229,.16);
+  }
+  .customer-head{
+    padding: 14px 16px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .customer-name{
+    font-size: 16px;
+    font-weight: 1000;
+    color: rgba(15,23,42,.92);
+    min-width: 0;
+  }
+  .customer-meta{
+    display:flex;
+    align-items:center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  /* caret icon */
+  .caret{
+    width: 36px;
+    height: 36px;
+    border-radius: 14px;
+    border: 1px solid rgba(15,23,42,.10);
+    background: rgba(255,255,255,.7);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition: transform .18s ease, background .18s ease, border-color .18s ease;
+  }
+  .caret svg{
+    width: 18px;
+    height: 18px;
+    color: rgba(15,23,42,.72);
+  }
+  .customer-card[data-open="true"] .caret{
+    transform: rotate(180deg);
+    background: rgba(79,70,229,.06);
+    border-color: rgba(79,70,229,.18);
+  }
+
+  .customer-body{
+    border-top: 1px solid rgba(15,23,42,.08);
+    padding: 14px 16px 16px;
+    background: rgba(255,255,255,.62);
+  }
+
+  .table-wrap{
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid rgba(15,23,42,.10);
+    background: rgba(255,255,255,.82);
+  }
+  table.orders{
+    width: 100%;
+    border-collapse: collapse;
+  }
+  table.orders thead th{
+    font-size: 10px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: rgba(15,23,42,.58);
+    background: rgba(15,23,42,.03);
+    padding: 12px 14px;
+    border-bottom: 1px solid rgba(15,23,42,.08);
+  }
+  table.orders tbody td{
+    padding: 12px 14px;
+    border-bottom: 1px solid rgba(15,23,42,.06);
+    vertical-align: middle;
+    font-size: 13px;
+    color: rgba(15,23,42,.86);
+  }
+  table.orders tbody tr:hover{
+    background: rgba(79,70,229,.03);
+  }
+
+  .link-cta{
+    display:inline-flex;
+    align-items:center;
+    gap: .35rem;
+    font-weight: 900;
+    color: rgba(67,56,202,.95);
+    text-decoration: none;
+  }
+  .link-cta:hover{ text-decoration: underline; }
+
+  .muted{
+    color: rgba(15,23,42,.55);
+    font-weight: 900;
+    font-size: 11px;
+  }
+
+  .mono{
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
+  }
+
+  .bg-blobs:before{
+    content:"";
+    position:absolute;
+    inset:-120px -120px auto auto;
+    width: 360px; height: 360px;
+    background: rgba(79,70,229,.10);
+    filter: blur(55px);
+    border-radius: 999px;
+    pointer-events:none;
+  }
+  .bg-blobs:after{
+    content:"";
+    position:absolute;
+    inset:auto auto -140px -140px;
+    width: 420px; height: 420px;
+    background: rgba(124,58,237,.10);
+    filter: blur(60px);
+    border-radius: 999px;
+    pointer-events:none;
+  }
+</style>
+
+<div class="relative bg-blobs max-w-6xl mx-auto px-4 py-8">
+  <!-- Header (دکمه داشبورد حذف شد) -->
+  <div class="flex items-center justify-between mb-6">
+    <div class="text-2xl font-black text-slate-900">سفارش‌های مشتریان</div>
+    <div class="chip" id="visibleCountChip" style="display:none"></div>
+  </div>
+
+  <!-- Global Search -->
+  <div class="panel p-4 mb-5">
+    <input id="customerSearch" type="text" class="input-soft" placeholder="جستجوی مشتری یا محصول...">
+    <div class="mt-2 flex items-center justify-between">
+      <div class="muted">جستجو هم‌زمان روی نام مشتری و نام محصول</div>
+      <div class="muted mono" id="resultsHint"></div>
+    </div>
+  </div>
+
+  {% if grouped|length == 0 %}
+    <div class="panel p-5">
+      <div class="text-sm font-black text-slate-900">سفارشی ثبت نشده است.</div>
+      <div class="text-xs text-slate-600 mt-1">وقتی سفارشی ثبت شود، این صفحه به‌صورت خودکار لیست می‌کند.</div>
+    </div>
+  {% endif %}
+
+  {% for name, orders in grouped.items() %}
+    <div class="customer-card mb-4" data-customer="{{ name|lower }}" data-open="false">
+      <div class="customer-head customer-toggle">
+        <div class="min-w-0">
+          <div class="customer-name truncate">{{ name }}</div>
+        </div>
+        <div class="customer-meta">
+          <span class="chip">{{ orders|length }} سفارش</span>
+          <div class="caret" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="customer-body hidden">
+        <div class="mb-3">
+          <input type="text" class="input-soft product-search" placeholder="جستجوی محصول...">
+        </div>
+
+        <div class="table-wrap">
+          <table class="orders text-right">
+            <thead>
+              <tr>
+                <th class="py-2 px-3 text-right">محصول</th>
+                <th class="py-2 px-3">تاریخ</th>
+                <th class="py-2 px-3">عملیات</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              {% for o in orders %}
+                <tr class="product-row" data-product="{{ (o.archive.product_name if o.archive else '-')|lower }}">
+                  <td class="py-2 px-3">
+                    <div class="font-black text-slate-900">
+                      {{ o.archive.product_name if o.archive else '-' }}
+                    </div>
+                  </td>
+                  <td class="py-2 px-3 mono text-slate-700">
+                    {{ o.created_at.strftime('%Y-%m-%d %H:%M') if o.created_at else '' }}
+                  </td>
+                  <td class="py-2 px-3">
+                    <a class="link-cta" href="{{ url_for('supervisor.supervisor_pricing.customer_order_view', order_id=o.id) }}">
+                      جزئیات
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<script>
+(function(){
+  const search = document.getElementById('customerSearch');
+  const cards = Array.from(document.querySelectorAll('.customer-card'));
+  const resultsHint = document.getElementById('resultsHint');
+  const visibleChip = document.getElementById('visibleCountChip');
+
+  function normalize(str){
+    return String(str || '').trim().toLowerCase();
+  }
+
+  function setOpen(card, open){
+    const body = card.querySelector('.customer-body');
+    if (!body) return;
+    card.setAttribute('data-open', open ? 'true' : 'false');
+    body.classList.toggle('hidden', !open);
+  }
+
+  // Toggle open/close
+  cards.forEach(card => {
+    const toggle = card.querySelector('.customer-toggle');
+    if (toggle) {
+      toggle.addEventListener('click', () => {
+        const open = card.getAttribute('data-open') === 'true';
+        setOpen(card, !open);
+      });
+    }
+
+    // Per-customer product search
+    const ps = card.querySelector('.product-search');
+    if (ps) {
+      ps.addEventListener('input', () => {
+        const q = normalize(ps.value);
+        let visibleRows = 0;
+
+        card.querySelectorAll('.product-row').forEach(row => {
+          const name = row.getAttribute('data-product') || '';
+          const show = name.includes(q);
+          row.style.display = show ? '' : 'none';
+          if (show) visibleRows++;
+        });
+
+        // اگر سرچ محصول فعال شد و چیزی پیدا نشد، کارت باز بماند تا کاربر بفهمد خالی است
+        if (q && card.getAttribute('data-open') !== 'true') setOpen(card, true);
+      });
+    }
+  });
+
+  // Global search (customer + products)
+  function applyGlobalSearch(){
+    const q = normalize(search ? search.value : '');
+    let visibleCards = 0;
+
+    cards.forEach(card => {
+      const customerName = card.getAttribute('data-customer') || '';
+      const products = Array.from(card.querySelectorAll('.product-row'));
+      const matchProduct = products.some(row => (row.getAttribute('data-product') || '').includes(q));
+      const visible = (!q) || customerName.includes(q) || matchProduct;
+
+      card.style.display = visible ? '' : 'none';
+      if (visible) visibleCards++;
+
+      // اگر نتیجه با محصول پیدا شد، کارت باز شود تا دیده شود
+      if (q && visible && matchProduct) setOpen(card, true);
+    });
+
+    if (resultsHint) {
+      resultsHint.textContent = q ? `نتیجه: ${visibleCards}` : '';
+    }
+    if (visibleChip) {
+      if (q) {
+        visibleChip.style.display = '';
+        visibleChip.textContent = `${visibleCards} مشتری`;
+      } else {
+        visibleChip.style.display = 'none';
+        visibleChip.textContent = '';
+      }
+    }
+  }
+
+  if (search) search.addEventListener('input', applyGlobalSearch);
+
+  // initial
+  applyGlobalSearch();
+})();
+</script>
+{% endblock %}

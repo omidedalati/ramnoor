@@ -1,0 +1,300 @@
+{% extends "base.html" %}
+
+{% block title %}داشبورد کنترل پروژه{% endblock %}
+
+{% block content %}
+<!-- Plotly JS -->
+<script src="{{ url_for('static', filename='js/plotly-2.27.0.min.js') }}"></script>
+
+<div class="space-y-6 animate-fade-in-up pb-10">
+
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row justify-between items-center bg-slate-800/50 p-4 rounded-xl border border-slate-700">
+        <div>
+            <h2 class="text-2xl font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-chart-gantt text-yellow-400"></i>
+                داشبورد مدیریت پروژه
+            </h2>
+            <p class="text-slate-400 text-sm mt-1">
+                پروژه فعال:
+                <span class="text-emerald-400 font-mono font-bold">
+                    {{ active_project if active_project else "—" }}
+                </span>
+            </p>
+        </div>
+
+        <div class="mt-4 md:mt-0 flex gap-3 items-center">
+            <!-- دکمه بروزرسانی -->
+            <a href="{{ url_for('control.dashboard', project=active_project) if active_project else url_for('control.dashboard') }}"
+               class="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-600 bg-slate-900 hover:bg-slate-700 text-xs md:text-sm text-slate-200 transition">
+                <i class="fa-solid fa-rotate-right text-sky-400"></i>
+                <span>بروزرسانی داشبورد</span>
+            </a>
+
+            <!-- انتخاب پروژه -->
+            <form action="{{ url_for('control.dashboard') }}" method="get">
+                <select name="project" onchange="this.form.submit()"
+                        class="bg-slate-900 border border-slate-600 text-white text-sm rounded-lg p-2.5 focus:ring-blue-500 focus:border-blue-500">
+                    {% for p in projects %}
+                        <option value="{{ p }}" {% if p == active_project %}selected{% endif %}>{{ p }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+        </div>
+    </div>
+
+    <!-- Error Message -->
+    {% if error %}
+    <div class="bg-red-500/10 border border-red-500 text-red-400 p-4 rounded-lg text-center">
+        {{ error }}
+    </div>
+    {% endif %}
+
+    <!-- Metrics Row 1: SPI + Actual + Planned -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+        <!-- SPI Gauge -->
+        <div class="glass-card relative flex items-center justify-center p-1 min-h-[160px] overflow-hidden">
+            <div id="spiChart" class="w-full h-full"></div>
+        </div>
+
+        <!-- Actual Progress -->
+        <div class="glass-card flex flex-col justify-between p-4 min-h-[160px] overflow-hidden">
+            <div class="flex justify-between items-start">
+                <div>
+                    <div class="text-slate-400 text-xs">پیشرفت واقعی</div>
+                    <div class="text-3xl font-bold text-blue-400 mt-1">
+                        {{ metrics.actual }}%
+                    </div>
+                </div>
+                <div class="p-2 bg-blue-500/10 rounded-lg">
+                    <i class="fa-solid fa-percent text-blue-400"></i>
+                </div>
+            </div>
+            <div class="w-full bg-slate-700 h-1.5 rounded-full mt-3">
+                <div class="bg-blue-500 h-1.5 rounded-full" style="width: {{ metrics.actual }}%"></div>
+            </div>
+        </div>
+
+        <!-- Planned Progress -->
+        <div class="glass-card flex flex-col justify-between p-4 min-h-[160px] overflow-hidden">
+            <div class="flex justify-between items-start">
+                <div>
+                    <div class="text-slate-400 text-xs">پیشرفت برنامه‌ای</div>
+                    <div class="text-3xl font-bold text-amber-400 mt-1">
+                        {{ metrics.planned }}%
+                    </div>
+                </div>
+                <div class="p-2 bg-amber-500/10 rounded-lg">
+                    <i class="fa-solid fa-calendar text-amber-400"></i>
+                </div>
+            </div>
+            <p class="text-xs text-slate-500 mt-3 leading-relaxed">
+                بر اساس زمان سپری شده از شروع تا پایان پروژه
+            </p>
+        </div>
+
+    </div>
+
+    <!-- Metrics Row 2: KPIs -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+
+        <!-- Total & Completed -->
+        <div class="glass-card p-4 flex flex-col justify-between min-h-[130px] overflow-hidden">
+            <div class="flex justify-between items-start">
+                <div>
+                    <div class="text-slate-400 text-xs">فعالیت‌ها</div>
+                    <div class="text-lg font-bold text-slate-100 mt-1">
+                        کل:
+                        <span class="text-sky-400">{{ metrics.total_tasks }}</span>
+                        &nbsp;/&nbsp;
+                        تکمیل‌شده:
+                        <span class="text-emerald-400">{{ metrics.complete_count }}</span>
+                    </div>
+                </div>
+                <div class="p-2 bg-sky-500/10 rounded-lg">
+                    <i class="fa-solid fa-list-check text-sky-400"></i>
+                </div>
+            </div>
+            <p class="text-xs text-slate-500 mt-2">
+                درصد تکمیل:
+                <span class="text-emerald-400 font-semibold">{{ metrics.completion_ratio }}%</span>
+            </p>
+        </div>
+
+        <!-- Late & Upcoming -->
+        <div class="glass-card p-4 flex flex-col justify-between min-h-[130px] overflow-hidden">
+            <div class="flex justify بین items-start">
+                <div>
+                    <div class="text-slate-400 text-xs">وضعیت بحرانی</div>
+                    <div class="text-lg font-bold mt-1">
+                        <span class="text-red-400">{{ metrics.late_count }}</span>
+                        <span class="text-slate-300 text-xs"> فعالیت عقب‌افتاده</span>
+                    </div>
+                </div>
+                <div class="p-2 bg-red-500/10 rounded-lg">
+                    <i class="fa-solid fa-triangle-exclamation text-red-400"></i>
+                </div>
+            </div>
+            <p class="text-xs text-slate-500 mt-2">
+                فعالیت‌های شروع‌شونده در ۷ روز آینده:
+                <span class="text-amber-400 font-semibold">{{ metrics.upcoming_count }}</span>
+            </p>
+        </div>
+
+        <!-- Avg Progress & Variance -->
+        <div class="glass-card p-4 flex flex-col justify-between min-h-[130px] overflow-hidden">
+            <div class="flex justify-between items-start">
+                <div>
+                    <div class="text-slate-400 text-xs">تحلیل پیشرفت</div>
+                    <div class="text-lg font-bold text-indigo-300 mt-1">
+                        میانگین پیشرفت: {{ metrics.avg_progress }}%
+                    </div>
+                </div>
+                <div class="p-2 bg-indigo-500/10 rounded-lg">
+                    <i class="fa-solid fa-chart-line text-indigo-400"></i>
+                </div>
+            </div>
+            <p class="text-xs text-slate-500 mt-2">
+                اختلاف واقعی از برنامه (Actual - Planned):
+                <span class="{% if metrics.progress_variance < 0 %}text-red-400{% else %}text-emerald-400{% endif %} font-semibold">
+                    {{ metrics.progress_variance }}%
+                </span>
+            </p>
+        </div>
+
+    </div>
+
+    <!-- GANTT CHART -->
+    <div class="glass-card p-4 border-t-4 border-t-blue-500">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-timeline text-blue-400"></i>
+                نمای زمانی پروژه (Gantt)
+            </h3>
+        </div>
+        <div id="ganttChart" class="w-full h-[600px]"></div>
+    </div>
+
+    <!-- Tasks Table -->
+    <div class="glass-card overflow-hidden">
+        <div class="p-4 bg-slate-800/50 border-b border-slate-700 flex justify-between items-center">
+            <h3 class="font-bold text-white">ریز فعالیت‌ها</h3>
+            <span class="text-xs text-slate-400">
+                تعداد: {{ metrics.total_tasks }}
+            </span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-right text-slate-300">
+                <thead class="text-xs uppercase bg-slate-900 text-slate-400">
+                    <tr>
+                        <th class="px-4 py-3">ID</th>
+                        <th class="px-4 py-3">فعالیت</th>
+                        <th class="px-4 py-3">دسته</th>
+                        <th class="px-4 py-3 text-center">تاریخ‌ها</th>
+                        <th class="px-4 py-3 text-center">پیش‌نیازها</th>
+                        <th class="px-4 py-3 text-center">وضعیت</th>
+                        <th class="px-4 py-3 text-center">پیشرفت</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for task in tasks %}
+                    <tr class="border-b border-slate-700 hover:bg-slate-700/50">
+                        <!-- ID -->
+                        <td class="px-4 py-3 font-mono text-xs text-slate-400">
+                            {{ task['ID'] }}
+                        </td>
+                        <!-- Task Name -->
+                        <td class="px-4 py-3 font-medium text-white">
+                            {{ task['Task Name'] }}
+                        </td>
+                        <!-- Category -->
+                        <td class="px-4 py-3 text-slate-300 text-xs">
+                            {{ task['Category'] }}
+                        </td>
+                        <!-- Dates -->
+                        <td class="px-4 py-3 text-center font-mono text-xs">
+                            <div class="text-emerald-400">
+                                {{ task['Start Date'] }}
+                            </div>
+                            <div class="text-red-400">
+                                {{ task['End Date'] }}
+                            </div>
+                        </td>
+                        <!-- Predecessors -->
+                        <td class="px-4 py-3 text-center text-xs text-slate-300">
+                            {{ task['Predecessors'] }}
+                        </td>
+                        <!-- Status -->
+                        <td class="px-4 py-3 text-center">
+                            {% set st = task['Status'] %}
+                            <span class="px-2 py-1 rounded text-xs border
+                                {% if st == 'تکمیل شده' %}
+                                    border-emerald-500 text-emerald-400 bg-emerald-500/10
+                                {% elif st == 'عقب افتاده' %}
+                                    border-red-500 text-red-400 bg-red-500/10
+                                {% elif st == 'در جریان' %}
+                                    border-amber-500 text-amber-400 bg-amber-500/10
+                                {% else %}
+                                    border-slate-500 text-slate-400 bg-slate-500/10
+                                {% endif %}">
+                                {{ st }}
+                            </span>
+                        </td>
+                        <!-- Progress -->
+                        <td class="px-4 py-3 text-center">
+                            <form action="{{ url_for('control.update_progress') }}" method="POST">
+                                <input type="hidden" name="project" value="{{ active_project }}">
+                                <input type="hidden" name="task_id" value="{{ task['ID'] }}">
+                                <select name="progress" onchange="this.form.submit()"
+                                        class="bg-slate-800 border border-slate-600 rounded px-2 py-1 text-xs focus:ring-blue-500 focus:border-blue-500">
+                                    {% for val in [0, 25, 50, 75, 100] %}
+                                    <option value="{{ val }}"
+                                            {% if task['Progress (%)']|float == val %}selected{% endif %}>
+                                        {{ val }}%
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% if not tasks %}
+                    <tr>
+                        <td colspan="7" class="px-4 py-4 text-center text-slate-500 text-xs">
+                            فعالیتی برای نمایش وجود ندارد.
+                        </td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // تنظیم عمومی برای نمودارها
+    const baseConfig = {
+        responsive: true,
+        displayModeBar: false,
+        scrollZoom: false
+    };
+
+    const spiData   = {{ spi_chart   | safe }};
+    const ganttData = {{ gantt_chart | safe }};
+
+    if (document.getElementById('spiChart') && spiData) {
+        Plotly.newPlot('spiChart', spiData.data, spiData.layout, baseConfig);
+    }
+
+    if (document.getElementById('ganttChart') && ganttData) {
+        const ganttConfig = {
+            responsive: true,
+            displayModeBar: true,
+            scrollZoom: false
+        };
+        Plotly.newPlot('ganttChart', ganttData.data, ganttData.layout, ganttConfig);
+    }
+</script>
+{% endblock %}

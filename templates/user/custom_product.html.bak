@@ -1,0 +1,4011 @@
+{# templates/user/custom_product.html #}
+{% extends "base.html" %}
+{% block title %}طراحی و قیمت‌دهی محصول{% endblock %}
+
+{% block header_actions %}
+  <div class="flex items-center gap-2">
+    <button type="button" id="saveDraftHeaderBtn"
+            class="px-3 py-2 rounded-xl border border-slate-300/70 bg-white/80 hover:bg-white hover:border-amber-200 hover:text-amber-700 transition-all text-[11px] font-extrabold text-slate-700 flex items-center gap-2">
+      <i class="fa-solid fa-file-pen"></i>
+      درفت
+    </button>
+    <button type="button" id="openSettingsBtn"
+            class="px-3 py-2 rounded-xl border border-slate-300/70 bg-white/80 hover:bg-white hover:border-indigo-200 hover:text-indigo-800 transition-all text-[11px] font-extrabold text-slate-700 flex items-center gap-2">
+      <i class="fa-solid fa-gear"></i>
+      تنظیمات قیمت‌گذاری
+    </button>
+  </div>
+{% endblock %}
+
+{% block content %}
+<style>
+  .custom-scroll::-webkit-scrollbar { width: 7px; height: 7px; }
+  .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+  .custom-scroll::-webkit-scrollbar-thumb { background: rgba(100,116,139,.45); border-radius: 999px; }
+  .custom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.65); }
+
+  .tabular-nums { font-variant-numeric: tabular-nums; }
+
+  .surface {
+    background: linear-gradient(180deg, rgba(241,245,249,.96), rgba(226,232,240,.96));
+    border: 1px solid rgba(15,23,42,.16);
+    border-radius: 18px;
+    box-shadow:
+      0 18px 55px -42px rgba(2, 6, 23, 0.60),
+      0 2px 0 rgba(255,255,255,0.35) inset;
+  }
+  .surface-strong {
+    background: linear-gradient(180deg, rgba(226,232,240,.97), rgba(203,213,225,.97));
+    border: 1px solid rgba(15,23,42,.18);
+    border-radius: 18px;
+    box-shadow:
+      0 22px 70px -50px rgba(2, 6, 23, 0.70),
+      0 2px 0 rgba(255,255,255,0.28) inset;
+  }
+  .panel-head { background: rgba(226,232,240,.92); border-bottom: 1px solid rgba(15,23,42,.14); }
+  .table-surface { background: rgba(226,232,240,.78); }
+
+  .panel-title {
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: rgba(51,65,85,.85);
+  }
+
+  .row-hover { transition: background-color .12s ease; }
+  .row-hover:hover { background: rgba(15,23,42,0.04); }
+
+  .accent-line {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    background: rgba(79, 70, 229, 0.80);
+  }
+
+  .btn-soft {
+    border: 1px solid rgba(15,23,42,.16);
+    background: rgba(248,250,252,.92);
+    transition: .12s ease;
+  }
+  .btn-soft:hover { border-color: rgba(15,23,42,.22); background: rgba(255,255,255,1); }
+
+  .btn-primary {
+    background: linear-gradient(135deg, rgba(15,23,42,0.96) 0%, rgba(17,24,39,0.96) 100%);
+    border: 1px solid rgba(15,23,42,.22);
+    box-shadow: 0 22px 70px -55px rgba(2, 6, 23, 0.90);
+    transition: .18s ease;
+  }
+  .btn-primary:hover {
+    background: linear-gradient(135deg, #4338ca 0%, #6d28d9 100%);
+    box-shadow: 0 30px 90px -65px rgba(79,70,229,.85);
+    transform: translateY(-1px);
+  }
+
+  .badge {
+    border: 1px solid rgba(15,23,42,.16);
+    background: rgba(226,232,240,.92);
+    border-radius: 16px;
+    box-shadow: 0 12px 35px -28px rgba(2,6,23,.55);
+  }
+
+  .input-soft { background: rgba(248,250,252,.96); border: 1px solid rgba(15,23,42,.14); }
+  .input-soft:focus {
+    border-color: rgba(79,70,229,.55);
+    box-shadow: 0 0 0 4px rgba(79,70,229,.10);
+    background: #fff;
+  }
+
+  .qty-input{
+    text-align:center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
+    font-weight: 900;
+    -moz-appearance: textfield;
+  }
+  .qty-input::-webkit-outer-spin-button,
+  .qty-input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+
+  .toast{
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    z-index: 240;
+    background: rgba(15,23,42,.92);
+    color:#fff;
+    border: 1px solid rgba(148,163,184,.25);
+    border-radius: 16px;
+    padding: 10px 12px;
+    box-shadow: 0 30px 90px -55px rgba(2,6,23,.9);
+    font-size: 12px;
+    display:none;
+  }
+  .toast.show{ display:block; animation: toastIn .18s ease; }
+  @keyframes toastIn { from { transform: translateY(8px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+  /* =========================
+     Settings / Galvanize Modals
+     ========================= */
+  .modal-root { position: fixed; inset: 0; z-index: 300; }
+  .modal-hidden { display: none !important; }
+  .modal-backdrop{
+    position:absolute; inset:0;
+    background: rgba(2,6,23,.55);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+  }
+  .modal-wrap{
+    position:relative;
+    width:100%; height:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding: 16px;
+  }
+  .modal-card{
+    width:100%;
+    max-width: 980px;
+    max-height: calc(100vh - 32px);
+    overflow:hidden;
+    border-radius: 22px;
+    border:1px solid rgba(148,163,184,.65);
+    background: linear-gradient(180deg, rgba(241,245,249,.98), rgba(226,232,240,.98));
+    box-shadow: 0 45px 120px -70px rgba(2,6,23,.85);
+  }
+  .modal-head{ background: rgba(226,232,240,.92); border-bottom: 1px solid rgba(15,23,42,.14); }
+  .modal-body{ overflow:auto; max-height: calc(100vh - 220px); }
+  .modal-foot{ background: rgba(226,232,240,.92); border-top: 1px solid rgba(15,23,42,.14); }
+
+  .mini-muted { color: rgba(71,85,105,.9); font-size: 11px; }
+
+  .img-thumb{
+    width: 64px; height: 64px;
+    border-radius: 14px;
+    border: 1px solid rgba(15,23,42,.12);
+    background: rgba(255,255,255,.75);
+    object-fit: cover;
+    box-shadow: 0 10px 25px -25px rgba(2,6,23,.35);
+  }
+
+  .chip{
+    border: 1px solid rgba(15,23,42,.14);
+    background: rgba(248,250,252,.92);
+    border-radius: 999px;
+  }
+
+  .seg{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    align-items:center;
+  }
+  .seg label{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    padding:10px 12px;
+    background: rgba(255,255,255,.85);
+    border:1px solid rgba(148,163,184,.65);
+    border-radius: 16px;
+    cursor:pointer;
+    user-select:none;
+  }
+
+  /* Fixed-height scrollable containers (critical for A) */
+  .fixed-scroll-container {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    height: 100%;
+  }
+
+  .fixed-scroll-container-head {
+    flex-shrink: 0;
+  }
+
+  .fixed-scroll-container-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  /* Image preview modal */
+  .image-preview-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.8);
+    padding: 16px;
+  }
+
+  .image-preview-modal.hidden {
+    display: none !important;
+  }
+
+  .image-preview-content {
+    background: white;
+    border-radius: 20px;
+    max-width: 90vw;
+    max-height: 90vh;
+    overflow: auto;
+    box-shadow: 0 50px 150px -40px rgba(0, 0, 0, 0.9);
+  }
+
+  .image-preview-img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  /* Main image thumbnail with badge */
+  .img-thumb-wrapper {
+    position: relative;
+    display: inline-block;
+  }
+
+  .img-thumb-main-badge {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    background: linear-gradient(135deg, rgba(79, 70, 229, 0.95), rgba(99, 102, 241, 0.95));
+    color: white;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 3px 6px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  /* Fixed gallery with horizontal scroll */
+  .fixed-gallery {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .image-gallery-thumb {
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+  }
+
+  .image-gallery-thumb:hover .img-thumb {
+    box-shadow: 0 12px 35px -15px rgba(79, 70, 229, 0.5);
+    border-color: rgba(79, 70, 229, 0.3);
+  }
+
+  .image-gallery-thumb.is-main .img-thumb {
+    border: 2px solid rgba(79, 70, 229, 0.8);
+    box-shadow: 0 12px 35px -15px rgba(79, 70, 229, 0.6);
+  }
+
+  /* Galvanize per-thickness UI */
+  .galv-thickness-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .galv-thickness-btn {
+    padding: 10px 16px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(148, 163, 184, 0.3);
+    background: rgba(248, 250, 252, 0.8);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .galv-thickness-btn:hover {
+    border-color: rgba(79, 70, 229, 0.3);
+    background: rgba(248, 250, 252, 1);
+  }
+
+  .galv-thickness-btn.active {
+    background: linear-gradient(135deg, rgba(79, 70, 229, 0.15), rgba(99, 102, 241, 0.15));
+    border-color: rgba(79, 70, 229, 0.5);
+    color: rgba(79, 70, 229, 0.9);
+    font-weight: 700;
+  }
+
+  /* Nested picker modal within galv modal */
+  .nested-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.3);
+    z-index: 400;
+    display: none;
+  }
+
+  .nested-modal-overlay.show {
+    display: block;
+  }
+
+  .nested-picker-modal {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 410;
+    background: white;
+    border-radius: 20px 20px 0 0;
+    max-height: 80vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 -20px 60px -20px rgba(0, 0, 0, 0.3);
+    animation: slideUp 0.3s ease-out;
+  }
+
+  .nested-picker-header {
+    flex-shrink: 0;
+    padding: 16px 20px;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.1);
+    background: rgba(226, 232, 240, 0.9);
+  }
+
+  .nested-picker-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 16px 20px;
+  }
+
+  .nested-picker-footer {
+    flex-shrink: 0;
+    padding: 12px 20px;
+    border-top: 1px solid rgba(15, 23, 42, 0.1);
+    background: rgba(226, 232, 240, 0.9);
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(100%); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+</style>
+
+<div class="max-w-[1920px] mx-auto mt-6 px-4 sm:px-6 lg:px-8 pb-24">
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 border-b border-slate-300/60 pb-6">
+    <div class="flex items-center gap-5">
+      <a href="{{ url_for('user.category', group_slug=group.slug) if group else url_for('user.dashboard') }}"
+         class="w-12 h-12 rounded-2xl bg-white/90 border border-slate-300/70 flex items-center justify-center text-slate-600 hover:text-indigo-700 hover:border-indigo-200 hover:shadow-md transition-all">
+        <i class="fa-solid fa-arrow-right"></i>
+      </a>
+      <div>
+        <h1 class="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
+          طراحی و قیمت‌دهی <span class="text-indigo-800">محصول سفارشی</span>
+        </h1>
+        <p class="text-sm text-slate-600 font-medium mt-1">
+          BOM + ورق/لیزر + اجرت + آیتم‌های ثابت — سربار و گالوانیزه از بخش پایین مدیریت می‌شود.
+        </p>
+      </div>
+    </div>
+
+    {% if group %}
+      <div class="badge flex items-center gap-2 px-4 py-2">
+        <span class="w-2 h-2 rounded-full bg-indigo-600 animate-pulse"></span>
+        <span class="text-[11px] font-bold text-slate-700">گروه:</span>
+        <span class="text-[11px] font-black text-indigo-800">{{ group.label }}</span>
+      </div>
+    {% endif %}
+  </div>
+
+  <form method="post" class="space-y-6" enctype="multipart/form-data">
+    <input type="hidden" name="bom_json" id="bomJsonInput" value="{{ archived_product.bom_json|tojson if archived_product else '' }}">
+    <input type="hidden" name="selected_datasets" id="selectedDatasetsInput" value="">
+    <input type="hidden" name="include_galvanize" id="includeGalvanizeInput" value="0">
+    <input type="hidden" name="overhead_percent" id="overheadPercentHidden" value="0">
+    <input type="hidden" name="grand_total" id="grandTotalHidden" value="0">
+    <input type="hidden" name="total_weight" id="totalWeightHidden" value="0">
+
+    <!-- =========================
+         Product header + images
+         ========================= -->
+    <div class="surface p-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-5">
+          <label class="block text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">
+            عنوان محصول <span class="text-rose-600">*</span>
+          </label>
+          <input id="productNameInput" type="text" name="product_name" placeholder="مثلاً: چراغ خیابانی مدل T1 - سفارشی"
+                 value="{{ archived_product.product_name if archived_product else '' }}"
+                 class="w-full input-soft text-slate-900 rounded-2xl px-4 py-3 text-sm font-bold outline-none transition-all placeholder-slate-500/70 shadow-sm">
+        </div>
+
+        <div class="lg:col-span-2">
+          <label class="block text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">
+            کد سیستمی
+          </label>
+          <input type="text" name="product_code" id="productCodeInput" placeholder="---" readonly
+                 class="w-full bg-slate-200/60 text-slate-600 border border-slate-300/70 rounded-2xl px-4 py-3 text-sm text-center font-mono font-bold cursor-not-allowed tracking-widest">
+        </div>
+
+        <div class="lg:col-span-5">
+          <label class="block text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">
+            توضیحات تکمیلی
+          </label>
+          <input id="productDescInput" type="text" name="product_desc" placeholder="رنگ، ارتفاع، متریال یا یادداشت فنی..."
+                 value="{{ archived_product.product_desc if archived_product else '' }}"
+                 class="w-full input-soft text-slate-900 rounded-2xl px-4 py-3 text-sm outline-none transition-all placeholder-slate-500/70 shadow-sm">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mt-4">
+        <div class="lg:col-span-4">
+          <label class="block text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">
+            تصاویر محصول (حداکثر ۱۰ عکس)
+          </label>
+          <input id="productImagesInput"
+                 type="file"
+                 name="product_images"
+                 accept="image/*"
+                 multiple
+                 class="w-full input-soft rounded-2xl px-4 py-3 text-sm font-bold outline-none">
+          <div class="text-[10px] text-slate-600 mt-1">تصاویر فقط برای خود محصول ذخیره می‌شوند.</div>
+          
+          <div class="mt-4 text-[11px] font-extrabold text-slate-600 uppercase tracking-widest">
+            پیش‌نمایش تصاویر
+          </div>
+          <div id="productImagesPreview" class="fixed-gallery flex-wrap max-h-[200px] overflow-y-auto custom-scroll p-3 border border-slate-200/50 rounded-lg bg-slate-50/50 mt-2">
+            <span class="text-xs text-slate-600">—</span>
+          </div>
+          <div class="text-[10px] text-slate-600 mt-2">
+            <strong>کلیک:</strong> انتخاب عکس اصلی | <strong>دوبار کلیک:</strong> بزرگ‌نمایی
+          </div>
+        </div>
+
+        <div class="lg:col-span-8">
+          <label class="block text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">
+            عکس اصلی (بزرگ‌شده)
+          </label>
+          <div id="mainImagePreviewContainer" class="w-full h-[280px] bg-gradient-to-br from-slate-100 to-slate-200 border-2 border-dashed border-slate-300/70 rounded-2xl flex items-center justify-center overflow-hidden">
+            <div class="flex flex-col items-center gap-2 text-slate-600">
+              <i class="fa-solid fa-image text-4xl opacity-40"></i>
+              <span class="text-xs font-bold opacity-60">انتخاب عکس اصلی</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hidden inputs for main image -->
+      <input type="hidden" name="main_image_index" id="mainImageIndex" value="-1">
+      <input type="hidden" name="main_image_name" id="mainImageName" value="">
+    </div>
+
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 h-[850px] xl:h-[calc(100vh-320px)] min-h-[600px]">
+      <!-- =========================
+           LEFT: CATALOG
+           ========================= -->
+      <div class="xl:col-span-5 flex flex-col gap-4 h-full">
+        <div class="surface p-4 shrink-0 relative overflow-hidden">
+          <div class="accent-line"></div>
+          <div class="flex flex-col gap-3 pr-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-extrabold panel-title">Catalog</span>
+              <span id="datasetMetaBadge"
+                    class="text-[10px] font-mono font-bold text-indigo-800 px-2 py-1 rounded-xl bg-indigo-50 border border-indigo-200/70"></span>
+            </div>
+
+            <select id="datasetSelect"
+                    class="w-full input-soft text-slate-900 rounded-2xl px-3 py-3 text-xs font-bold outline-none cursor-pointer transition-colors">
+              <option value="">— انتخاب کاتالوگ —</option>
+              <option value="__all__" class="text-indigo-800 font-extrabold">جستجو در تمام قطعات</option>
+              {% for d in admin_datasets %}
+                <option value="{{ d.key }}">{{ d.label }}</option>
+              {% endfor %}
+            </select>
+
+            <input id="itemSearchInput" type="text" placeholder="جستجوی قطعه (نام/کد/دیتاست)…"
+                   class="w-full input-soft text-slate-900 rounded-2xl pl-3 pr-4 py-3 text-sm outline-none transition-all shadow-sm">
+          </div>
+        </div>
+
+        <div class="surface flex-1 overflow-hidden flex flex-col fixed-scroll-container">
+          <div class="px-5 py-4 shrink-0 panel-head fixed-scroll-container-head">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-extrabold panel-title">Available Items</span>
+              <span class="text-[10px] text-slate-600 font-mono">click to add</span>
+            </div>
+          </div>
+
+          <div class="fixed-scroll-container-body table-surface">
+            <table class="w-full text-right border-collapse">
+              <thead class="bg-slate-100/95 text-[10px] text-slate-700 uppercase sticky top-0 z-10 border-b border-slate-300/70">
+                <tr>
+                  <th class="py-3 px-4 font-extrabold tracking-wider">شرح کالا</th>
+                  <th class="py-3 px-4 text-left font-extrabold tracking-wider">فی (ریال)</th>
+                  <th class="py-3 px-2 w-10"></th>
+                </tr>
+              </thead>
+              <tbody id="itemsTbody" class="divide-y divide-slate-300/70 text-sm">
+                <tr>
+                  <td colspan="3" class="py-20 text-center">
+                    <p class="text-xs font-bold text-slate-600">یک کاتالوگ انتخاب کنید.</p>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- =========================
+           RIGHT: BOM
+           ========================= -->
+      <div class="xl:col-span-7 flex flex-col gap-4 h-full">
+        <div class="surface-strong flex-1 overflow-hidden flex flex-col relative">
+          <div class="px-6 py-5 shrink-0 panel-head">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex flex-col">
+                <h2 class="text-base font-black text-slate-950 tracking-tight">لیست متریال (BOM)</h2>
+                <div class="flex flex-wrap items-center gap-2 mt-2">
+                  <span class="chip text-[10px] font-mono px-2 py-1 border border-slate-300/70 tabular-nums" id="bomCountBadge">0 آیتم</span>
+                  <span class="chip text-[10px] font-mono px-2 py-1 border border-slate-300/70" id="settingsInlineState">settings: —</span>
+                  <span class="chip text-[10px] font-mono px-2 py-1 border border-slate-300/70" id="dbInlineState">db: —</span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 flex-wrap justify-end">
+                <button id="addManualRowBtn" type="button"
+                        class="btn-soft text-[11px] font-extrabold text-slate-800 px-3 py-2 rounded-xl">
+                  + افزودن سطر
+                </button>
+
+                <button id="addFixedMenuBtn" type="button"
+                        class="btn-soft text-[11px] font-extrabold text-indigo-800 px-3 py-2 rounded-xl">
+                  + آیتم‌های ثابت
+                </button>
+
+                <button id="clearBomBtn" type="button"
+                        class="btn-soft text-[11px] font-extrabold text-rose-700 px-3 py-2 rounded-xl">
+                  پاک‌سازی
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex-1 overflow-y-auto custom-scroll table-surface">
+            <table class="w-full border-collapse">
+              <thead class="bg-slate-100/95 text-[10px] text-slate-700 uppercase sticky top-0 z-20 border-b border-slate-300/70">
+                <tr>
+                  <th class="py-4 px-4 text-right w-12 font-mono text-slate-600">#</th>
+                  <th class="py-4 px-4 text-right">عنوان قطعه</th>
+                  <th class="py-4 px-2 text-center w-28">تعداد/مقدار</th>
+                  <th class="py-4 px-4 text-left w-36 pl-8">قیمت واحد</th>
+                  <th class="py-4 px-4 text-left w-44">قیمت کل</th>
+                  <th class="py-4 px-2 w-24"></th>
+                </tr>
+              </thead>
+              <tbody id="bomTbody" class="divide-y divide-slate-300/70 text-sm">
+                <tr>
+                  <td colspan="6" class="py-28 text-center select-none">
+                    <div class="flex flex-col items-center gap-2 opacity-80">
+                      <span class="text-sm font-bold text-slate-800">لیست خالی است.</span>
+                      <span class="text-xs text-slate-700">از پنل سمت چپ قطعات را اضافه کنید.</span>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- =========================
+               Totals + Overhead + Galvanize (Final)
+               ========================= -->
+          <div class="px-6 py-6 shrink-0 panel-head" style="border-top:1px solid rgba(15,23,42,.14)">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+              <!-- left totals -->
+              <div class="lg:col-span-7">
+                <div class="text-[11px] font-extrabold text-slate-700 uppercase tracking-widest mb-2">جمع‌بندی</div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div class="bg-white/90 border border-slate-300/70 rounded-2xl px-5 py-4 flex items-baseline justify-between gap-3 shadow-inner">
+                    <span class="text-xs font-bold text-slate-600">جمع قبل از سربار</span>
+                    <span id="subtotalBeforeOverhead" class="text-2xl font-black font-mono tracking-tight text-slate-900 tabular-nums">0</span>
+                  </div>
+
+                  <div class="bg-white/90 border border-slate-300/70 rounded-2xl px-5 py-4 flex items-baseline justify-between gap-3 shadow-inner">
+                    <span class="text-xs font-bold text-slate-600">وزن کل (kg)</span>
+                    <span id="totalWeight" class="text-2xl font-black font-mono tracking-tight text-slate-900 tabular-nums">0</span>
+                  </div>
+                </div>
+
+                <div class="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div class="bg-white/90 border border-slate-300/70 rounded-2xl px-5 py-4 shadow-inner">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-bold text-slate-600">سربار (%)</span>
+                      <span class="text-[10px] font-mono text-slate-500" id="overheadDefaultHint">default: —</span>
+                    </div>
+                    <div class="flex items-center gap-3 mt-3">
+                      <input id="overheadPercentInput" type="number" min="0" step="0.1" max="100"
+                             class="w-28 input-soft rounded-xl px-3 py-2 text-sm font-black font-mono tabular-nums outline-none"
+                             placeholder="مثلاً 12.5">
+                      <div class="text-xs text-slate-600">مبلغ سربار:</div>
+                      <div id="overheadAmount" class="text-sm font-black font-mono tabular-nums text-indigo-800">0</div>
+                      <div class="text-[10px] text-slate-500">ریال</div>
+                    </div>
+                  </div>
+
+                  <div class="bg-white/90 border border-slate-300/70 rounded-2xl px-5 py-4 shadow-inner">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-bold text-slate-600">گالوانیزه + حمل</span>
+                      <button type="button" id="openGalvanizeBtn"
+                              class="btn-soft px-3 py-2 rounded-xl text-[11px] font-extrabold text-slate-800">
+                        تنظیمات گالوانیزه
+                      </button>
+                    </div>
+                    <div class="flex items-center gap-2 mt-3">
+                      <span id="galvanizeTotal" class="text-lg font-black font-mono tabular-nums text-slate-900">0</span>
+                      <span class="text-[10px] text-slate-500">ریال</span>
+                      <span class="text-[10px] text-slate-500 mr-auto" id="galvanizeMiniState">off</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mt-3 bg-white/95 border border-slate-300/70 rounded-2xl px-5 py-4 shadow-inner flex items-baseline justify-between gap-3">
+                  <span class="text-xs font-bold text-slate-600">قیمت نهایی</span>
+                  <span id="grandTotal" class="text-3xl font-black font-mono tracking-tight text-emerald-700 tabular-nums">0</span>
+                </div>
+
+                <div class="text-[10px] text-slate-600 mt-2 leading-6">
+                  قیمت نهایی = (جمع قبل از سربار) + (سربار) + (گالوانیزه/حمل)
+                </div>
+              </div>
+
+              <!-- Hidden inputs for category tracking -->
+              <input type="hidden" name="group_slug" id="groupSlugInput" value="{{ group.slug if group else '' }}">
+              <input type="hidden" name="subcategory_slug" id="subcategorySlugInput" value="">
+
+              <!-- Archive replace/save-as fields -->
+              <input type="hidden" name="archived_id" id="archivedIdHidden" value="{{ archived_product.id if archived_product else '' }}">
+              <input type="hidden" name="archive_action" id="archiveActionHidden" value="">
+              
+              <!-- Archive choice modal -->
+              <div id="archiveChoiceModal" class="modal-root modal-hidden" aria-hidden="true">
+                <div class="modal-backdrop"></div>
+                <div class="modal-wrap">
+                  <div class="modal-card">
+                    <div class="modal-head px-6 py-4 flex items-center justify-between">
+                      <div class="text-lg font-black">ذخیره در ارشیو</div>
+                      <button type="button" id="archiveChoiceClose" class="text-slate-500 hover:text-slate-700">✕</button>
+                    </div>
+                    <div class="modal-body px-6 py-4">
+                      <p class="text-sm text-slate-700">این محصول از آرشیو بارگذاری شده است. می‌خواهید تغییرات را در همان محصول آرشیو شده <strong>جایگزین</strong> کنید یا یک محصول <strong>جدید</strong> در آرشیو ایجاد کنید؟</p>
+                      <div class="mt-4 flex gap-4">
+                        <label class="seg">
+                          <input type="radio" name="archive_choice" value="replace" checked>
+                          <span class="text-sm font-bold">جایگزین محصول آرشیو شده</span>
+                        </label>
+                        <label class="seg">
+                          <input type="radio" name="archive_choice" value="new">
+                          <span class="text-sm font-bold">ایجاد محصول جدید</span>
+                        </label>
+                      </div>
+                    </div>
+                    <div class="modal-foot px-6 py-4 flex items-center justify-end gap-3">
+                      <button type="button" id="archiveChoiceCancel" class="cancel-btn">انصراف</button>
+                      <button type="button" id="archiveChoiceConfirm" class="btn-primary px-4 py-2 rounded-xl text-white font-black">تأیید و ذخیره</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- submit + draft -->
+              <div class="lg:col-span-5 flex flex-col gap-3">
+                <button type="submit"
+                        class="btn-primary w-full text-white text-sm font-black py-4 px-10 rounded-2xl flex items-center justify-center gap-3">
+                  ثبت نهایی و در ارشیو
+                  <span class="text-white/90">←</span>
+                </button>
+                
+                <button type="button" id="saveDraftBtn"
+                        class="btn-soft w-full text-slate-800 text-sm font-black py-3 px-10 rounded-2xl flex items-center justify-center gap-3">
+                  <i class="fa-solid fa-floppy-disk"></i> ذخیره به عنوان درفت
+                </button>
+                
+                <div class="mt-2 text-[10px] text-slate-600 leading-6">
+                  <strong>ثبت نهایی:</strong> محصول در ارشیو دسته‌بندی ذخیره می‌شود و قیمت خودکار به‌روزرسانی می‌شود.
+                  <br/><strong>درفت:</strong> کار کردن بعداً ادامه دهید.
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+  (function(){
+    const archivedId = document.getElementById('archivedIdHidden') ? (document.getElementById('archivedIdHidden').value || null) : null;
+    const archiveActionInput = document.getElementById('archiveActionHidden');
+    const archiveChoiceModal = document.getElementById('archiveChoiceModal');
+    const archiveChoiceClose = document.getElementById('archiveChoiceClose');
+    const archiveChoiceCancel = document.getElementById('archiveChoiceCancel');
+    const archiveChoiceConfirm = document.getElementById('archiveChoiceConfirm');
+    const form = document.querySelector('form');
+
+    function openModal() {
+      archiveChoiceModal.classList.remove('modal-hidden');
+      archiveChoiceModal.setAttribute('aria-hidden', 'false');
+    }
+    function closeModal() {
+      archiveChoiceModal.classList.add('modal-hidden');
+      archiveChoiceModal.setAttribute('aria-hidden', 'true');
+    }
+
+    if (archiveChoiceClose) archiveChoiceClose.addEventListener('click', closeModal);
+    if (archiveChoiceCancel) archiveChoiceCancel.addEventListener('click', closeModal);
+
+    if (form) {
+      form.addEventListener('submit', function(e){
+        // Synchronize saved hidden inputs before showing modal
+        try { syncHidden(); } catch (err) {}
+
+        // If this was loaded from an archive and action not yet chosen, prompt user
+        if (archivedId && archiveActionInput && !archiveActionInput.value) {
+          e.preventDefault();
+          openModal();
+        }
+      });
+    }
+
+    if (archiveChoiceConfirm) {
+      archiveChoiceConfirm.addEventListener('click', function(){
+        const choice = document.querySelector('input[name="archive_choice"]:checked');
+        const val = (choice && choice.value) ? choice.value : 'new';
+        if (archiveActionInput) archiveActionInput.value = val;
+        closeModal();
+        // Submit the form programmatically
+        if (form) form.submit();
+      });
+    }
+
+  })();
+</script>
+
+{# پراپرتیز لوله/پروفیل/ورق (در فایل جدا) #}
+{% include "user/custom_product_modal.html" %}
+
+<!-- =========================
+     Fixed items dropdown (small)
+     ========================= -->
+<div id="fixedMenu" class="hidden fixed z-[310] right-6 top-[96px] w-[260px] bg-white/95 border border-slate-300/70 rounded-2xl shadow-xl overflow-hidden">
+  <div class="px-4 py-3 border-b border-slate-200/70 bg-slate-50/70">
+    <div class="text-[11px] font-extrabold text-slate-700 tracking-widest uppercase">Add Fixed Lines</div>
+  </div>
+  <div class="p-2 space-y-1">
+    <button type="button" data-fixed="weld" class="w-full text-right px-3 py-2 rounded-xl hover:bg-slate-100 text-sm font-bold text-slate-800">جوش (ثابت)</button>
+    <button type="button" data-fixed="polish" class="w-full text-right px-3 py-2 rounded-xl hover:bg-slate-100 text-sm font-bold text-slate-800">پرداخت (ثابت)</button>
+    <button type="button" data-fixed="fasteners" class="w-full text-right px-3 py-2 rounded-xl hover:bg-slate-100 text-sm font-bold text-slate-800">پیچ و مهره (ثابت)</button>
+    <button type="button" data-fixed="labor" class="w-full text-right px-3 py-2 rounded-xl hover:bg-slate-100 text-sm font-bold text-slate-800">کارگری (ساعت)</button>
+    <button type="button" data-fixed="felt" class="w-full text-right px-3 py-2 rounded-xl hover:bg-slate-100 text-sm font-bold text-slate-800">نمد (kg) + پلاستیک (Auto)</button>
+  </div>
+</div>
+
+<!-- =========================
+     Settings Modal (Final)
+     - Laser meter fee: ONLY for 1mm (ریال/متر برای 1mm)
+       UI uses: per_meter = rate_1mm * thickness_mm
+     - Galvanize: fixed rows 2/3/4mm
+     API: /user/api/settings (GET/POST)
+     ========================= -->
+<div id="settingsModal" class="modal-root modal-hidden">
+  <div class="modal-backdrop" data-backdrop="1"></div>
+  <div class="modal-wrap">
+    <div class="modal-card">
+      <div class="modal-head px-6 py-5 flex items-center justify-between">
+        <div class="flex flex-col">
+          <div class="text-[11px] font-extrabold tracking-[.14em] uppercase text-slate-600">Settings</div>
+          <div class="text-base font-black text-slate-950 mt-1">تنظیمات قیمت‌گذاری</div>
+          <div class="text-[11px] text-slate-600 mt-2 leading-6">
+            تنظیمات در دیتابیس ذخیره می‌شود و مبنای محاسبه لیزر/گالوانیزه/نرخ‌ها است.
+          </div>
+          <div class="text-[10px] font-mono text-slate-600 mt-2" id="settingsStatus">—</div>
+        </div>
+
+        <button type="button" id="settingsCloseBtn"
+                class="w-11 h-11 rounded-2xl border border-slate-300/70 bg-white/90 hover:bg-rose-600 hover:text-white hover:border-rose-600 transition-all text-slate-900 font-black">
+          ×
+        </button>
+      </div>
+
+      <div class="modal-body p-6 space-y-6 custom-scroll">
+        <!-- Laser -->
+        <div class="surface p-4">
+          <div class="flex items-center justify-between">
+            <div class="text-[11px] font-extrabold panel-title">Laser</div>
+            <span class="text-[10px] text-slate-600">lift + meter(thickness)</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mt-4">
+            <div class="lg:col-span-4">
+              <label class="block text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">
+                هزینه هر لیفت (ریال)
+              </label>
+              <input id="stLaserLiftFee" type="number" min="0" step="1"
+                     class="w-full input-soft rounded-2xl px-4 py-3 text-sm font-bold outline-none"
+                     placeholder="مثلاً: 100000">
+              <div class="mini-muted mt-1">کلید: <span class="font-mono">laser_lift_fee</span></div>
+            </div>
+
+            <div class="lg:col-span-8">
+              <label class="block text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">
+                هزینه هر متر (ریال) برای ضخامت ۱mm
+              </label>
+              <input id="stLaserPerM1mm" type="number" min="0" step="1"
+                     class="w-full input-soft rounded-2xl px-4 py-3 text-sm font-bold outline-none"
+                     placeholder="مثلاً: 25000">
+              <div class="mini-muted mt-1">
+                فرمول UI: <span class="font-mono">rate_per_m = (rate_1mm) × thickness_mm</span>
+                <span class="ml-2">| ذخیره در map با کلید <span class="font-mono">"1"</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Consumables -->
+        <div class="surface p-4">
+          <div class="flex items-center justify-between">
+            <div class="text-[11px] font-extrabold panel-title">Consumables</div>
+            <span class="text-[10px] text-slate-600">felt / plastic</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mt-4">
+            <div class="lg:col-span-6">
+              <label class="block text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">
+                قیمت نمد (ریال/kg)
+              </label>
+              <input id="stFeltPerKg" type="number" min="0" step="1"
+                     class="w-full input-soft rounded-2xl px-4 py-3 text-sm font-bold outline-none"
+                     placeholder="مثلاً: 200000">
+            </div>
+
+            <div class="lg:col-span-6">
+              <label class="block text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">
+                قیمت پلاستیک (ریال/kg)
+              </label>
+              <input id="stPlasticPerKg" type="number" min="0" step="1"
+                     class="w-full input-soft rounded-2xl px-4 py-3 text-sm font-bold outline-none"
+                     placeholder="مثلاً: 150000">
+            </div>
+          </div>
+
+          <div class="mini-muted mt-2">
+            پلاستیک به صورت خودکار: <span class="font-mono">plastic_kg = 0.8 × felt_kg</span>
+          </div>
+        </div>
+
+        <!-- Labor -->
+        <div class="surface p-4">
+          <div class="flex items-center justify-between">
+            <div class="text-[11px] font-extrabold panel-title">Labor</div>
+            <span class="text-[10px] text-slate-600">hourly</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mt-4">
+            <div class="lg:col-span-6">
+              <label class="block text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">
+                دستمزد کارگری (ریال/ساعت)
+              </label>
+              <input id="stLaborPerHour" type="number" min="0" step="1"
+                     class="w-full input-soft rounded-2xl px-4 py-3 text-sm font-bold outline-none"
+                     placeholder="مثلاً: 120000">
+            </div>
+            <div class="lg:col-span-6">
+              <div class="mini-muted mt-9 leading-6">
+                سطر «کارگری» در BOM به صورت fixed/labor اضافه می‌شود و از همین نرخ استفاده می‌کند.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Galvanize -->
+        <div class="surface p-4">
+          <div class="flex items-center justify-between">
+            <div class="text-[11px] font-extrabold panel-title">Galvanize</div>
+            <span class="text-[10px] text-slate-600">fixed rows (2/3/4mm)</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mt-4">
+            <div class="lg:col-span-8">
+              <div class="text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">
+                قیمت گالوانیزه (ریال/kg)
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="bg-white/85 border border-slate-300/70 rounded-2xl p-4">
+                  <div class="text-[10px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">۲mm</div>
+                  <input id="stGalvRate2" type="number" min="0" step="1"
+                         class="w-full input-soft rounded-2xl px-4 py-3 text-sm font-bold outline-none"
+                         placeholder="ریال/kg">
+                </div>
+                <div class="bg-white/85 border border-slate-300/70 rounded-2xl p-4">
+                  <div class="text-[10px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">۳mm</div>
+                  <input id="stGalvRate3" type="number" min="0" step="1"
+                         class="w-full input-soft rounded-2xl px-4 py-3 text-sm font-bold outline-none"
+                         placeholder="ریال/kg">
+                </div>
+                <div class="bg-white/85 border border-slate-300/70 rounded-2xl p-4">
+                  <div class="text-[10px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">۴mm</div>
+                  <input id="stGalvRate4" type="number" min="0" step="1"
+                         class="w-full input-soft rounded-2xl px-4 py-3 text-sm font-bold outline-none"
+                         placeholder="ریال/kg">
+                </div>
+              </div>
+
+              <div class="mini-muted mt-2">
+                ذخیره در <span class="font-mono">galvanize_price_per_kg_by_thickness_mm</span> با کلیدهای "2","3","4"
+              </div>
+            </div>
+
+            <div class="lg:col-span-4">
+              <label class="block text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">
+                حمل تا گالوانیزه (پیش‌فرض)
+              </label>
+              <input id="stGalvTransport" type="number" min="0" step="1"
+                     class="w-full input-soft rounded-2xl px-4 py-3 text-sm font-bold outline-none"
+                     placeholder="مثلاً: 5000000">
+              <div class="mini-muted mt-1">کلید: <span class="font-mono">transport_to_galvanize_default</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Overhead + Constants -->
+        <div class="surface p-4">
+          <div class="flex items-center justify-between">
+            <div class="text-[11px] font-extrabold panel-title">Overhead & Constants</div>
+            <span class="text-[10px] text-slate-600">defaults</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mt-4">
+            <div class="lg:col-span-6">
+              <label class="block text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">
+                درصد سربار پیش‌فرض (%)
+              </label>
+              <input id="stOverheadPercent" type="number" min="0" step="0.1" max="100"
+                     class="w-full input-soft rounded-2xl px-4 py-3 text-sm font-bold outline-none"
+                     placeholder="مثلاً: 12.5">
+            </div>
+
+            <div class="lg:col-span-6">
+              <label class="block text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">
+                چگالی فولاد (kg/m³)
+              </label>
+              <input id="stSteelDensity" type="number" min="1" step="1"
+                     class="w-full input-soft rounded-2xl px-4 py-3 text-sm font-bold outline-none"
+                     placeholder="7900">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-foot px-6 py-5 flex items-center justify-between gap-3">
+        <button type="button" id="settingsCancelBtn"
+                class="btn-soft px-5 py-3 rounded-2xl text-slate-800 font-extrabold text-sm">
+          انصراف
+        </button>
+
+        <button type="button" id="settingsSaveBtn"
+                class="btn-primary px-7 py-3 rounded-2xl text-white font-black text-sm flex items-center gap-2">
+          ذخیره تنظیمات
+          <i class="fa-solid fa-check"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =========================
+     Galvanize Modal (Final)
+     - enable/disable
+     - thickness 2/3/4
+     - transport
+     - select BOM lines (by weight)
+     ========================= -->
+<div id="galvModal" class="modal-root modal-hidden">
+  <div class="modal-backdrop" data-backdrop="1"></div>
+  <div class="modal-wrap">
+    <div class="modal-card">
+      <div class="modal-head px-6 py-5 flex items-center justify-between">
+        <div class="flex flex-col">
+          <div class="text-[11px] font-extrabold tracking-[.14em] uppercase text-slate-600">Galvanize</div>
+          <div class="text-base font-black text-slate-950 mt-1">تنظیمات گالوانیزه</div>
+          <div class="text-[11px] text-slate-600 mt-2 leading-6">
+            انتخاب ضخامت + حمل + انتخاب اقلام (وزن اقلام انتخابی مبنای محاسبه است).
+          </div>
+          <div class="text-[10px] font-mono text-slate-600 mt-2" id="galvStatus">—</div>
+        </div>
+
+        <button type="button" id="galvCloseBtn"
+                class="w-11 h-11 rounded-2xl border border-slate-300/70 bg-white/90 hover:bg-rose-600 hover:text-white hover:border-rose-600 transition-all text-slate-900 font-black">
+          ×
+        </button>
+      </div>
+
+      <div class="modal-body p-6 space-y-5 custom-scroll">
+        <div class="surface p-4">
+          <div class="flex items-center justify-between">
+            <div class="text-[11px] font-extrabold panel-title">State</div>
+            <span class="chip text-[10px] font-mono px-2 py-1" id="galvMiniBadge">off</span>
+          </div>
+
+          <div class="mt-4 grid grid-cols-1 md:grid-cols-12 gap-4">
+            <div class="md:col-span-4">
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                <input id="galvEnabled" type="checkbox" class="w-4 h-4">
+                <span class="text-sm font-black text-slate-900">فعال‌سازی گالوانیزه</span>
+              </label>
+              <div class="mini-muted mt-2">در محاسبه سربار لحاظ نمی‌شود.</div>
+            </div>
+
+            <div class="md:col-span-8">
+              <label class="block text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-2">
+                حمل تا گالوانیزه (ریال)
+              </label>
+              <input id="galvTransport" type="number" min="0" step="1"
+                     class="w-full input-soft rounded-2xl px-4 py-3 text-sm font-bold outline-none"
+                     placeholder="پیش‌فرض از تنظیمات">
+              <div class="mini-muted mt-1">پیش‌فرض: <span class="font-mono" id="galvTransportDefaultHint">—</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="surface p-4">
+          <div class="flex items-center justify-between mb-3">
+            <div class="text-[11px] font-extrabold panel-title">انتخاب اقلام برای هر ضخامت</div>
+            <button type="button" id="galvAddItemsBtn" class="btn-soft px-3 py-2 rounded-xl text-[11px] font-extrabold text-indigo-800">+ افزودن اقلام</button>
+          </div>
+
+          <!-- Thickness tabs -->
+          <div class="galv-thickness-group mb-4">
+            <button type="button" data-thickness="2" class="galv-thickness-btn active">۲mm</button>
+            <button type="button" data-thickness="3" class="galv-thickness-btn">۳mm</button>
+            <button type="button" data-thickness="4" class="galv-thickness-btn">۴mm</button>
+          </div>
+
+          <!-- Selected items for active thickness -->
+          <div class="rounded-2xl border border-slate-300/70 bg-white/80 overflow-hidden fixed-scroll-container" style="max-height: 280px;">
+            <div class="px-4 py-3 border-b border-slate-300/60 bg-slate-50/80 fixed-scroll-container-head flex items-center justify-between">
+              <div class="text-xs font-black text-slate-900">اقلام انتخاب شده</div>
+              <div class="text-[10px] font-mono text-slate-600" id="galvSelCountBadge">0</div>
+            </div>
+
+            <div class="fixed-scroll-container-body">
+              <table class="w-full text-right border-collapse text-sm">
+                <thead class="bg-white/80 text-[10px] text-slate-700 uppercase sticky top-0 z-10 border-b border-slate-300/70">
+                  <tr>
+                    <th class="py-3 px-4 font-extrabold tracking-wider">عنوان</th>
+                    <th class="py-3 px-4 text-left font-extrabold tracking-wider">وزن (kg)</th>
+                    <th class="py-3 px-2 w-8"></th>
+                  </tr>
+                </thead>
+                <tbody id="galvSelLinesTbody" class="divide-y divide-slate-300/70">
+                  <tr><td colspan="3" class="py-8 text-center text-xs text-slate-600">هیچ اقلامی انتخاب نشده</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="mini-muted mt-2">
+            اقلامی که برای این ضخامت انتخاب شده‌اند در اینجا نمایش داده می‌شوند. برای حذف کلیک کنید.
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-foot px-6 py-5 flex items-center justify-between gap-3">
+        <button type="button" id="galvCancelBtn"
+                class="btn-soft px-5 py-3 rounded-2xl text-slate-800 font-extrabold text-sm">
+          انصراف
+        </button>
+
+        <button type="button" id="galvSaveBtn"
+                class="btn-primary px-7 py-3 rounded-2xl text-white font-black text-sm flex items-center gap-2">
+          ذخیره
+          <i class="fa-solid fa-check"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Galvanize Item Picker Modal (Nested) -->
+<div id="galvPickerOverlay" class="nested-modal-overlay"></div>
+<div id="galvPickerModal" class="nested-picker-modal" style="display: none;">
+  <div class="nested-picker-header">
+    <div class="flex items-center justify-between">
+      <div>
+        <div class="text-[11px] font-extrabold text-slate-700 uppercase tracking-widest">انتخاب اقلام</div>
+        <div class="text-sm font-black text-slate-900 mt-1">برای ضخامت <span id="pickerThicknessLabel">—</span></div>
+      </div>
+      <button type="button" id="galvPickerCloseBtn" style="background: none; border: none; font-size: 20px; cursor: pointer; color: rgba(30, 41, 59, 0.6); font-weight: 700;">✕</button>
+    </div>
+  </div>
+
+  <div class="nested-picker-body">
+    <div class="text-[11px] font-extrabold text-slate-600 uppercase tracking-widest mb-3">اقلام دردسترس (غیر انتخاب شده)</div>
+    <table class="w-full text-right border-collapse text-sm">
+      <thead class="bg-slate-50/80 text-[10px] text-slate-700 uppercase sticky top-0 z-10 border-b border-slate-300/70">
+        <tr>
+          <th class="py-3 px-4 font-extrabold tracking-wider">انتخاب</th>
+          <th class="py-3 px-4 font-extrabold tracking-wider">عنوان</th>
+          <th class="py-3 px-4 text-left font-extrabold tracking-wider">وزن (kg)</th>
+        </tr>
+      </thead>
+      <tbody id="galvPickerLinesTbody" class="divide-y divide-slate-300/70">
+        <tr><td colspan="3" class="py-10 text-center text-xs text-slate-600">در حال بارگذاری…</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="nested-picker-footer">
+    <button type="button" id="galvPickerCancelBtn" class="btn-soft px-5 py-2 rounded-lg text-slate-800 font-extrabold text-sm">انصراف</button>
+    <button type="button" id="galvPickerSaveBtn" class="btn-primary px-5 py-2 rounded-lg text-white font-black text-sm">ذخیره انتخاب</button>
+  </div>
+</div>
+
+<!-- Image Preview Modal (Large) -->
+<div id="imagePreviewModal" class="image-preview-modal hidden">
+  <div class="image-preview-content">
+    <div style="position: relative; padding: 12px; background: rgba(226, 232, 240, 0.9); border-bottom: 1px solid rgba(15, 23, 42, 0.1); display: flex; align-items: center; justify-content: space-between;">
+      <div style="font-size: 12px; font-weight: 700; color: rgba(30, 41, 59, 0.8);">عکس محصول</div>
+      <button type="button" id="imagePreviewCloseBtn" style="background: none; border: none; font-size: 20px; cursor: pointer; color: rgba(30, 41, 59, 0.6); font-weight: 700;">✕</button>
+    </div>
+    <div style="padding: 16px;">
+      <img id="imagePreviewImg" src="" alt="" class="image-preview-img" style="max-width: 100%; height: auto;">
+    </div>
+  </div>
+</div>
+
+<script>
+  window.__PRODUCT_ID__ = "{{ product_id }}";
+</script>
+
+<script>
+(function () {
+  // =========================================================
+  // Endpoints (must match user/__init__.py)
+  // =========================================================
+  const API_SETTINGS = "/user/api/settings";
+  const API_DATASET = (key) => `/user/api/datasets/${encodeURIComponent(key)}`;
+  const API_PRODUCT_PAYLOAD = (pid) => `/user/api/custom_product/lines?product_id=${encodeURIComponent(pid)}`;
+
+  // =========================================================
+  // DOM
+  // =========================================================
+  const datasetSelect = document.getElementById("datasetSelect");
+  const itemSearchInput = document.getElementById("itemSearchInput");
+  const itemsTbody = document.getElementById("itemsTbody");
+  const metaBadge = document.getElementById("datasetMetaBadge");
+
+  const bomTbody = document.getElementById("bomTbody");
+  const clearBomBtn = document.getElementById("clearBomBtn");
+  const addManualRowBtn = document.getElementById("addManualRowBtn");
+  const addFixedMenuBtn = document.getElementById("addFixedMenuBtn");
+
+  const bomJsonInput = document.getElementById("bomJsonInput");
+  const selectedDatasetsInput = document.getElementById("selectedDatasetsInput");
+  const bomCountBadge = document.getElementById("bomCountBadge");
+
+  const toastEl = document.getElementById("toast");
+  const settingsInlineState = document.getElementById("settingsInlineState");
+  const dbInlineState = document.getElementById("dbInlineState");
+
+  // product inputs
+  const productNameInput = document.getElementById("productNameInput");
+  const productDescInput = document.getElementById("productDescInput");
+  const productCodeInput = document.getElementById("productCodeInput");
+
+  // totals UI
+  const subtotalBeforeOverheadEl = document.getElementById("subtotalBeforeOverhead");
+  const totalWeightEl = document.getElementById("totalWeight");
+  const overheadPercentInput = document.getElementById("overheadPercentInput");
+  const overheadPercentHidden = document.getElementById("overheadPercentHidden");
+  const overheadDefaultHint = document.getElementById("overheadDefaultHint");
+  const overheadAmountEl = document.getElementById("overheadAmount");
+  const grandTotalEl = document.getElementById("grandTotal");
+  const includeGalvanizeInput = document.getElementById("includeGalvanizeInput");
+  const galvanizeTotalEl = document.getElementById("galvanizeTotal");
+  const galvanizeMiniState = document.getElementById("galvanizeMiniState");
+
+  // images
+  const productImagesInput = document.getElementById("productImagesInput");
+  const productImagesPreview = document.getElementById("productImagesPreview");
+
+  // fixed menu
+  const fixedMenu = document.getElementById("fixedMenu");
+
+  // settings modal
+  const openSettingsBtn = document.getElementById("openSettingsBtn");
+  const settingsModal = document.getElementById("settingsModal");
+  const settingsCloseBtn = document.getElementById("settingsCloseBtn");
+  const settingsCancelBtn = document.getElementById("settingsCancelBtn");
+  const settingsSaveBtn = document.getElementById("settingsSaveBtn");
+  const settingsStatus = document.getElementById("settingsStatus");
+
+  // settings inputs
+  const stLaserLiftFee = document.getElementById("stLaserLiftFee");
+  const stLaserPerM1mm = document.getElementById("stLaserPerM1mm");
+  const stFeltPerKg = document.getElementById("stFeltPerKg");
+  const stPlasticPerKg = document.getElementById("stPlasticPerKg");
+  const stLaborPerHour = document.getElementById("stLaborPerHour");
+  const stGalvRate2 = document.getElementById("stGalvRate2");
+  const stGalvRate3 = document.getElementById("stGalvRate3");
+  const stGalvRate4 = document.getElementById("stGalvRate4");
+  const stGalvTransport = document.getElementById("stGalvTransport");
+  const stOverheadPercent = document.getElementById("stOverheadPercent");
+  const stSteelDensity = document.getElementById("stSteelDensity");
+
+  // galvanize modal
+  const openGalvanizeBtn = document.getElementById("openGalvanizeBtn");
+  const galvModal = document.getElementById("galvModal");
+  const galvCloseBtn = document.getElementById("galvCloseBtn");
+  const galvCancelBtn = document.getElementById("galvCancelBtn");
+  const galvSaveBtn = document.getElementById("galvSaveBtn");
+  const galvStatus = document.getElementById("galvStatus");
+  const galvMiniBadge = document.getElementById("galvMiniBadge");
+  const galvEnabled = document.getElementById("galvEnabled");
+  const galvTransport = document.getElementById("galvTransport");
+  const galvTransportDefaultHint = document.getElementById("galvTransportDefaultHint");
+  const galvLinesTbody = document.getElementById("galvLinesTbody");
+  const galvSelectAllBtn = document.getElementById("galvSelectAllBtn");
+  const galvClearBtn = document.getElementById("galvClearBtn");
+  const galvSelMeta = document.getElementById("galvSelMeta");
+  const galvSelWeight = document.getElementById("galvSelWeight");
+  const galvRateKg = document.getElementById("galvRateKg");
+  const galvCostOnly = document.getElementById("galvCostOnly");
+
+  // =========================================================
+  // State
+  // =========================================================
+  const ui = {
+    productId: window.__PRODUCT_ID__ || "default",
+    settings: {
+      laser_lift_fee: 0,
+      laser_meter_fee_by_thickness_mm: { "1": 0 }, // we store base rate at key "1"
+      felt_price_per_kg: 0,
+      plastic_price_per_kg: 0,
+      labor_price_per_hour: 0,
+      galvanize_price_per_kg_by_thickness_mm: { "2": 0, "3": 0, "4": 0 },
+      transport_to_galvanize_default: 0,
+      overhead_default_percent: 0,
+      steel_density_kg_m3: 7900
+    },
+    galvanize: {
+      enabled: false,
+      thickness_mm: 2,
+      transport_cost: 0,
+      active_thickness_mm: 2, // current tab in picker
+      selections_by_thickness: {
+        "2": [], // line_id list for 2mm
+        "3": [], // line_id list for 3mm
+        "4": []  // line_id list for 4mm
+      },
+      selected_line_ids: [] // backward compat (migrated to selections_by_thickness on load)
+    }
+  };
+
+  const LS_SETTINGS_KEY = `custom_settings_${ui.productId}`;
+  const LS_GALV_KEY = `custom_galv_${ui.productId}`;
+
+  const bom = []; // includes wage child rows for UI (not saved)
+  let currentItems = [];
+  let currentMeta = null;
+
+  // =========================================================
+  // Utils
+  // =========================================================
+  function uid() { return "L" + Math.random().toString(16).slice(2) + Date.now().toString(16); }
+  function safeStr(x) { return (x === null || x === undefined) ? "" : String(x); }
+  function num(x, d=0) { const n = Number(x); return Number.isFinite(n) ? n : d; }
+  function round2(x) { return Math.round(num(x,0) * 100) / 100; }
+  function formatNum(n) { try { return Number(n || 0).toLocaleString(); } catch { return String(n || 0); } }
+
+  function toast(msg, ms=1800) {
+    if (!toastEl) return;
+    toastEl.textContent = msg || "";
+    toastEl.classList.add("show");
+    clearTimeout(toastEl.__t);
+    toastEl.__t = setTimeout(() => toastEl.classList.remove("show"), ms);
+  }
+
+  async function fetchJson(url, opt={}) {
+    const res = await fetch(url, {
+      method: opt.method || "GET",
+      headers: { "Accept": "application/json", ...(opt.headers || {}) },
+      body: opt.body || undefined
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const err = new Error("http_" + res.status);
+      err.payload = data;
+      throw err;
+    }
+    if (data && data.ok === false) {
+      const err = new Error(data.error || "api_failed");
+      err.payload = data;
+      throw err;
+    }
+    return data;
+  }
+
+  function setChip(el, txt) {
+    if (!el) return;
+    el.textContent = txt || "—";
+  }
+
+  // =========================================================
+  // Line kinds
+  // =========================================================
+  const LK = {
+    ITEM: "item",
+    MANUAL: "manual",
+    PIPE: "pipe",
+    PROFILE: "profile",
+    SHEET: "sheet_work",
+    FIXED: "fixed",
+    WAGE: "wage"
+  };
+
+  function isPipe(l) { return String(l.line_kind) === LK.PIPE; }
+  function isProfile(l) { return String(l.line_kind) === LK.PROFILE; }
+  function isWage(l) { return String(l.line_kind) === LK.WAGE; }
+  function isSheet(l) { return String(l.line_kind) === LK.SHEET; }
+  function isFixed(l) { return String(l.line_kind) === LK.FIXED; }
+  function isManual(l) { return String(l.line_kind) === LK.MANUAL; }
+
+  function findLineById(id) { return bom.find(x => String(x.line_id) === String(id)); }
+
+  function removeChildren(parentId) {
+    for (let i = bom.length - 1; i >= 0; i--) {
+      if (isWage(bom[i]) && String(bom[i].parent_id) === String(parentId)) bom.splice(i, 1);
+    }
+  }
+
+  // =========================================================
+  // Settings (new rules)
+  // - laser_meter_fee_by_thickness_mm stores ONLY {"1": rate_for_1mm_per_meter}
+  // - laser per meter used in sheet calc: rate = rate1mm * thickness_mm
+  // - galvanize map fixed keys: "2","3","4"
+  // =========================================================
+  function getLaserLiftFee() {
+    return Math.max(0, num(ui.settings.laser_lift_fee, 0));
+  }
+  function getLaserRate1mmPerM() {
+    const mp = ui.settings.laser_meter_fee_by_thickness_mm || {};
+    return Math.max(0, num(mp["1"], 0));
+  }
+  function getLaserPerMeter(thicknessMm) {
+    const th = Math.max(0, num(thicknessMm, 0));
+    const r1 = getLaserRate1mmPerM();
+    return Math.max(0, r1 * th);
+  }
+
+  function getSteelDensity() {
+    const d = Math.max(1, num(ui.settings.steel_density_kg_m3, 7900));
+    return d > 0 ? d : 7900;
+  }
+
+  function getGalvRatePerKg(thicknessMm) {
+    const mp = ui.settings.galvanize_price_per_kg_by_thickness_mm || {};
+    const k = String(Math.trunc(num(thicknessMm, 0)));
+    return Math.max(0, num(mp[k], 0));
+  }
+
+  function clampPercent(x) {
+    const v = num(x, 0);
+    if (v < 0) return 0;
+    if (v > 100) return 100;
+    return v;
+  }
+
+  function saveSettingsLocal() {
+    try {
+      localStorage.setItem(LS_SETTINGS_KEY, JSON.stringify(ui.settings));
+      setChip(settingsStatus, "saved(local)");
+    } catch {
+      setChip(settingsStatus, "save_failed(local)");
+    }
+  }
+
+  function loadSettingsLocal() {
+    try {
+      const raw = localStorage.getItem(LS_SETTINGS_KEY);
+      if (!raw) return false;
+      const obj = JSON.parse(raw);
+      if (!obj || typeof obj !== "object") return false;
+
+      ui.settings = { ...ui.settings, ...obj };
+
+      // enforce canonical shapes
+      ui.settings.laser_lift_fee = Math.max(0, num(ui.settings.laser_lift_fee, 0));
+      const r1 = Math.max(0, num((ui.settings.laser_meter_fee_by_thickness_mm || {})["1"], 0));
+      ui.settings.laser_meter_fee_by_thickness_mm = { "1": r1 };
+
+      ui.settings.galvanize_price_per_kg_by_thickness_mm = {
+        "2": Math.max(0, num((ui.settings.galvanize_price_per_kg_by_thickness_mm || {})["2"], 0)),
+        "3": Math.max(0, num((ui.settings.galvanize_price_per_kg_by_thickness_mm || {})["3"], 0)),
+        "4": Math.max(0, num((ui.settings.galvanize_price_per_kg_by_thickness_mm || {})["4"], 0)),
+      };
+
+      ui.settings.transport_to_galvanize_default = Math.max(0, num(ui.settings.transport_to_galvanize_default, 0));
+      ui.settings.overhead_default_percent = clampPercent(ui.settings.overhead_default_percent);
+      ui.settings.steel_density_kg_m3 = getSteelDensity();
+
+      ui.settings.felt_price_per_kg = Math.max(0, num(ui.settings.felt_price_per_kg, 0));
+      ui.settings.plastic_price_per_kg = Math.max(0, num(ui.settings.plastic_price_per_kg, 0));
+      ui.settings.labor_price_per_hour = Math.max(0, num(ui.settings.labor_price_per_hour, 0));
+
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function loadSettingsFromApi() {
+    const data = await fetchJson(API_SETTINGS, { method: "GET" });
+    const st = (data && data.settings) ? data.settings : null;
+    if (!st || typeof st !== "object") return false;
+
+    ui.settings = { ...ui.settings, ...st };
+
+    // normalize to new rules
+    ui.settings.laser_lift_fee = Math.max(0, num(ui.settings.laser_lift_fee, 0));
+    const r1 = Math.max(0, num((ui.settings.laser_meter_fee_by_thickness_mm || {})["1"], 0));
+    ui.settings.laser_meter_fee_by_thickness_mm = { "1": r1 };
+
+    ui.settings.galvanize_price_per_kg_by_thickness_mm = {
+      "2": Math.max(0, num((ui.settings.galvanize_price_per_kg_by_thickness_mm || {})["2"], 0)),
+      "3": Math.max(0, num((ui.settings.galvanize_price_per_kg_by_thickness_mm || {})["3"], 0)),
+      "4": Math.max(0, num((ui.settings.galvanize_price_per_kg_by_thickness_mm || {})["4"], 0)),
+    };
+
+    ui.settings.transport_to_galvanize_default = Math.max(0, num(ui.settings.transport_to_galvanize_default, 0));
+    ui.settings.overhead_default_percent = clampPercent(ui.settings.overhead_default_percent);
+    ui.settings.steel_density_kg_m3 = getSteelDensity();
+
+    ui.settings.felt_price_per_kg = Math.max(0, num(ui.settings.felt_price_per_kg, 0));
+    ui.settings.plastic_price_per_kg = Math.max(0, num(ui.settings.plastic_price_per_kg, 0));
+    ui.settings.labor_price_per_hour = Math.max(0, num(ui.settings.labor_price_per_hour, 0));
+
+    return true;
+  }
+
+  async function saveSettingsToApi() {
+    const payload = { ...ui.settings };
+    payload.laser_lift_fee = Math.max(0, num(payload.laser_lift_fee, 0));
+    payload.laser_meter_fee_by_thickness_mm = { "1": Math.max(0, num((payload.laser_meter_fee_by_thickness_mm || {})["1"], 0)) };
+    payload.galvanize_price_per_kg_by_thickness_mm = {
+      "2": Math.max(0, num((payload.galvanize_price_per_kg_by_thickness_mm || {})["2"], 0)),
+      "3": Math.max(0, num((payload.galvanize_price_per_kg_by_thickness_mm || {})["3"], 0)),
+      "4": Math.max(0, num((payload.galvanize_price_per_kg_by_thickness_mm || {})["4"], 0)),
+    };
+    payload.transport_to_galvanize_default = Math.max(0, num(payload.transport_to_galvanize_default, 0));
+    payload.overhead_default_percent = clampPercent(payload.overhead_default_percent);
+    payload.steel_density_kg_m3 = Math.max(1, num(payload.steel_density_kg_m3, 7900));
+
+    payload.felt_price_per_kg = Math.max(0, num(payload.felt_price_per_kg, 0));
+    payload.plastic_price_per_kg = Math.max(0, num(payload.plastic_price_per_kg, 0));
+    payload.labor_price_per_hour = Math.max(0, num(payload.labor_price_per_hour, 0));
+
+    const data = await fetchJson(API_SETTINGS, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+
+    const st = (data && data.settings) ? data.settings : null;
+    if (st && typeof st === "object") {
+      ui.settings = { ...ui.settings, ...st };
+      // re-normalize again
+      const r1 = Math.max(0, num((ui.settings.laser_meter_fee_by_thickness_mm || {})["1"], 0));
+      ui.settings.laser_meter_fee_by_thickness_mm = { "1": r1 };
+      ui.settings.galvanize_price_per_kg_by_thickness_mm = {
+        "2": Math.max(0, num((ui.settings.galvanize_price_per_kg_by_thickness_mm || {})["2"], 0)),
+        "3": Math.max(0, num((ui.settings.galvanize_price_per_kg_by_thickness_mm || {})["3"], 0)),
+        "4": Math.max(0, num((ui.settings.galvanize_price_per_kg_by_thickness_mm || {})["4"], 0)),
+      };
+      ui.settings.overhead_default_percent = clampPercent(ui.settings.overhead_default_percent);
+      ui.settings.steel_density_kg_m3 = getSteelDensity();
+      ui.settings.transport_to_galvanize_default = Math.max(0, num(ui.settings.transport_to_galvanize_default, 0));
+    }
+
+    return true;
+  }
+
+  // =========================================================
+  // Galvanize local state
+  // =========================================================
+  function loadGalvLocal() {
+    try {
+      const raw = localStorage.getItem(LS_GALV_KEY);
+      if (!raw) return false;
+      const obj = JSON.parse(raw);
+      if (!obj || typeof obj !== "object") return false;
+
+      ui.galvanize.enabled = !!obj.enabled;
+      ui.galvanize.thickness_mm = [2,3,4].includes(Math.trunc(num(obj.thickness_mm, 2))) ? Math.trunc(num(obj.thickness_mm, 2)) : 2;
+      ui.galvanize.transport_cost = Math.max(0, num(obj.transport_cost, 0));
+      
+      // Handle new per-thickness format (selections_by_thickness)
+      if (obj.selections_by_thickness && typeof obj.selections_by_thickness === "object") {
+        ui.galvanize.selections_by_thickness = {
+          "2": Array.isArray(obj.selections_by_thickness["2"]) ? obj.selections_by_thickness["2"].map(String) : [],
+          "3": Array.isArray(obj.selections_by_thickness["3"]) ? obj.selections_by_thickness["3"].map(String) : [],
+          "4": Array.isArray(obj.selections_by_thickness["4"]) ? obj.selections_by_thickness["4"].map(String) : []
+        };
+      } else {
+        // Migrate old single-thickness format to per-thickness
+        const keys = Array.isArray(obj.selected_line_ids) ? obj.selected_line_ids.map(String) : [];
+        ui.galvanize.selections_by_thickness = {
+          "2": ui.galvanize.thickness_mm === 2 ? keys : [],
+          "3": ui.galvanize.thickness_mm === 3 ? keys : [],
+          "4": ui.galvanize.thickness_mm === 4 ? keys : []
+        };
+      }
+      
+      ui.galvanize.active_thickness_mm = ui.galvanize.thickness_mm;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function saveGalvLocal() {
+    try {
+      localStorage.setItem(LS_GALV_KEY, JSON.stringify(ui.galvanize));
+      setChip(galvStatus, "saved(local)");
+    } catch {
+      setChip(galvStatus, "save_failed(local)");
+    }
+  }
+
+  // =========================================================
+  // Fixed logic (same as DB rules)
+  // =========================================================
+  const FIXED_LABEL = {
+    weld: "جوش",
+    polish: "پرداخت",
+    fasteners: "پیچ و مهره",
+    labor: "کارگری",
+    felt: "نمد",
+    plastic: "پلاستیک",
+  };
+
+  function fixedCode(line) {
+    const p = (line && (line.payload || line.payload_json)) || {};
+    return safeStr(p.fixed_code || p.fixedCode);
+  }
+
+  function ensureUniqueFixed(code) {
+    const c = safeStr(code);
+    return bom.find(x => isFixed(x) && fixedCode(x) === c) || null;
+  }
+
+  function ensurePlasticAutoLine() {
+    const felt = ensureUniqueFixed("felt");
+    const plastic = ensureUniqueFixed("plastic");
+
+    if (!felt) {
+      if (plastic && plastic.payload && plastic.payload._auto) {
+        const idx = bom.findIndex(x => x === plastic);
+        if (idx >= 0) bom.splice(idx, 1);
+      }
+      return;
+    }
+
+    if (!plastic) {
+      bom.push({
+        line_kind: LK.FIXED,
+        line_id: uid(),
+        title: "پلاستیک (Auto)",
+        qty: 0,
+        unit_price: 0,
+        payload: { fixed_code: "plastic", _auto: true },
+      });
+      return;
+    }
+
+    if (!plastic.payload) plastic.payload = {};
+    plastic.payload.fixed_code = "plastic";
+    plastic.payload._auto = true;
+    if (!plastic.title) plastic.title = "پلاستیک (Auto)";
+  }
+
+  function calcFixed(line) {
+    const code = fixedCode(line);
+    const qty = Math.max(0, num(line.qty, 0));
+    const unit_price = Math.max(0, num(line.unit_price, 0));
+
+    if (code === "labor") {
+      const rate = Math.max(0, num(ui.settings.labor_price_per_hour, 0));
+      return { qty, unitPrice: rate, total: Math.round(qty * rate), weightKg: 0, mode: "hours_rate" };
+    }
+    if (code === "felt") {
+      const rate = Math.max(0, num(ui.settings.felt_price_per_kg, 0));
+      return { qty, unitPrice: rate, total: Math.round(qty * rate), weightKg: qty, mode: "kg_rate" };
+    }
+    if (code === "plastic") {
+      const felt = ensureUniqueFixed("felt");
+      const feltKg = felt ? Math.max(0, num(felt.qty, 0)) : 0;
+      const plasticKg = 0.8 * feltKg;
+      const rate = Math.max(0, num(ui.settings.plastic_price_per_kg, 0));
+      return { qty: plasticKg, unitPrice: rate, total: Math.round(plasticKg * rate), weightKg: plasticKg, mode: "derived_from_felt" };
+    }
+    return { qty, unitPrice: unit_price, total: Math.round(qty * unit_price), weightKg: Math.max(0, num(line.weight_kg, 0)), mode: "direct" };
+  }
+
+  // =========================================================
+  // Pipe/Profile/Sheet calculations
+  // =========================================================
+  function calcPipeOrProfile(line) {
+    const qty = Math.max(0, num(line.qty, 0));
+    const Lmm = Math.max(0, num(line.length_mm, 0));
+    const wpm = Math.max(0, num(line.weight_per_m, 0));
+    const ppk = Math.max(0, num(line.price_per_kg, 0));
+
+    if (qty <= 0 || Lmm <= 0 || wpm <= 0) return { ok:false, weightKg:0, materialCost:0 };
+
+    const weightKg = (Lmm / 1000) * wpm * qty;
+    const materialCost = weightKg * ppk;
+    return { ok:true, weightKg: round2(weightKg), materialCost: Math.round(materialCost) };
+  }
+
+  function calcWageTotal(wageLine) {
+    const parent = findLineById(wageLine.parent_id);
+    if (!parent) return 0;
+    const qty = Math.max(0, num(parent.qty, 0));
+    const unit = Math.max(0, num(wageLine.unit_wage, 0));
+    return Math.round(qty * unit);
+  }
+
+  function calcSheetWork(line) {
+    const qty = Math.max(0, num(line.qty, 0));
+    const Lmm = Math.max(0, num(line.length_mm ?? line.sheet_len_mm, 0));
+    const Wmm = Math.max(0, num(line.width_mm ?? line.sheet_w_mm, 0));
+    const th  = Math.max(0, num(line.thickness_mm, 0));
+    const ppk = Math.max(0, num(line.price_per_kg ?? line.unit_price, 0));
+
+    const lifts = Math.max(0, num(line.laser_lifts, 0));
+    const meters = Math.max(0, num(line.laser_meters, 0));
+
+    const density = getSteelDensity();
+    const vol_m3 = (Lmm/1000) * (Wmm/1000) * (th/1000);
+    const weightKg = (qty > 0 && vol_m3 > 0) ? (vol_m3 * density * qty) : 0;
+
+    const sheetCost = (weightKg > 0 && ppk > 0) ? (weightKg * ppk) : 0;
+
+    const liftFee = getLaserLiftFee();
+    const perM = getLaserPerMeter(th);
+
+    const liftCost = (qty > 0 && lifts > 0 && liftFee > 0) ? (qty * lifts * liftFee) : 0;
+    const meterCost = (qty > 0 && meters > 0 && perM > 0) ? (qty * meters * perM) : 0;
+
+    const laserCost = liftCost + meterCost;
+    const total = sheetCost + laserCost;
+
+    const ok = (qty > 0) && (Lmm > 0) && (Wmm > 0) && (th > 0) && (ppk > 0);
+    return {
+      ok,
+      density,
+      weightKg: round2(weightKg),
+      sheetCost: Math.round(sheetCost),
+      laserCost: Math.round(laserCost),
+      total: Math.round(total),
+      perM: Math.round(perM),
+      liftCost: Math.round(liftCost),
+      meterCost: Math.round(meterCost)
+    };
+  }
+
+  // =========================================================
+  // Wage rows under pipe/profile (UI-only; not saved)
+  // =========================================================
+  function rebuildWageLinesForPipe(pipeLine) {
+    removeChildren(pipeLine.line_id);
+
+    const ops = pipeLine.ops || {};
+    const wages = pipeLine.wages || {};
+
+    const parentIdx = bom.findIndex(x => String(x.line_id) === String(pipeLine.line_id));
+    if (parentIdx < 0) return;
+
+    const rows = [];
+    const pushIf = (opCode, label, isOn) => {
+      if (!isOn) return;
+      rows.push({
+        line_kind: LK.WAGE,
+        line_id: uid(),
+        parent_id: pipeLine.line_id,
+        op_code: opCode,
+        label,
+        unit_wage: Math.max(0, num(wages[opCode], 0)),
+      });
+    };
+
+    pushIf("bend", "اجرت خم‌کاری", !!ops.bend);
+    pushIf("forging", "اجرت فرفورژه", !!ops.forging);
+    pushIf("bracket", "اجرت براکت", !!ops.bracket);
+
+    if (rows.length) bom.splice(parentIdx + 1, 0, ...rows);
+  }
+
+  function rebuildWageLinesForProfile(profileLine) {
+    removeChildren(profileLine.line_id);
+
+    const ops = profileLine.ops || {};
+    const wages = profileLine.wages || {};
+
+    const parentIdx = bom.findIndex(x => String(x.line_id) === String(profileLine.line_id));
+    if (parentIdx < 0) return;
+
+    const rows = [];
+    const pushIf = (opCode, label, isOn) => {
+      if (!isOn) return;
+      rows.push({
+        line_kind: LK.WAGE,
+        line_id: uid(),
+        parent_id: profileLine.line_id,
+        op_code: opCode,
+        label,
+        unit_wage: Math.max(0, num(wages[opCode], 0)),
+      });
+    };
+
+    pushIf("bend", "اجرت خم‌کاری", !!ops.bend);
+    pushIf("cut", "اجرت برش", !!ops.cut);
+
+    if (rows.length) bom.splice(parentIdx + 1, 0, ...rows);
+  }
+
+  // =========================================================
+  // Totals (Final)
+  // - subtotal_before_overhead excludes galvanize + transport
+  // - overhead computed on subtotal_before_overhead
+  // - galvanize computed from selected weights + rate + transport
+  // =========================================================
+  function getNonWageLines() {
+    return bom.filter(x => !isWage(x));
+  }
+
+  function lineWeightForGalv(line) {
+    if (isPipe(line) || isProfile(line)) {
+      return calcPipeOrProfile(line).weightKg;
+    }
+    if (isSheet(line)) {
+      return calcSheetWork(line).weightKg;
+    }
+    return Math.max(0, num(line.weight_kg, 0));
+  }
+
+  function computeGalvanizeCost() {
+    if (!ui.galvanize.enabled) return { enabled:false, weight:0, rate:0, galv:0, transport:0, total:0 };
+
+    const transport = Math.max(0, num(ui.galvanize.transport_cost, 0));
+    const savedLines = getNonWageLines();
+    
+    let totalWeight = 0;
+    let totalGalv = 0;
+    const byThickness = {};
+    
+    // Process each thickness
+    for (const th of [2, 3, 4]) {
+      const thStr = String(th);
+      const setIds = new Set((ui.galvanize.selections_by_thickness[thStr] || []).map(String));
+      const rate = getGalvRatePerKg(th);
+      let w = 0;
+      
+      for (const ln of savedLines) {
+        const id = String(ln.line_id);
+        if (!setIds.has(id)) continue;
+        w += Math.max(0, num(lineWeightForGalv(ln), 0));
+      }
+      
+      const galv = Math.round(w * rate);
+      byThickness[thStr] = { weight: round2(w), rate: Math.round(rate), galv, lineCount: setIds.size };
+      totalWeight += w;
+      totalGalv += galv;
+    }
+
+    const total = Math.round(totalGalv + transport);
+
+    return { 
+      enabled: true, 
+      weight: round2(totalWeight), 
+      galv: totalGalv, 
+      transport: Math.round(transport), 
+      total,
+      byThickness
+    };
+  }
+  function computeTotals() {
+    ensurePlasticAutoLine();
+
+    let totalWeight = 0;
+    let subtotalBeforeOverhead = 0;
+
+    // include wage in subtotal, but wages are derived from parent ops
+    for (const line of bom) {
+      if (isWage(line)) {
+        subtotalBeforeOverhead += Math.max(0, calcWageTotal(line));
+        continue;
+      }
+
+      if (isPipe(line) || isProfile(line)) {
+        const c = calcPipeOrProfile(line);
+        totalWeight += c.weightKg;
+        subtotalBeforeOverhead += Math.max(0, c.materialCost);
+        continue;
+      }
+
+      if (isSheet(line)) {
+        const c = calcSheetWork(line);
+        totalWeight += c.weightKg;
+        subtotalBeforeOverhead += Math.max(0, c.total);
+        continue;
+      }
+
+      if (isFixed(line)) {
+        const c = calcFixed(line);
+        totalWeight += Math.max(0, c.weightKg);
+        subtotalBeforeOverhead += Math.max(0, c.total);
+        continue;
+      }
+
+      // manual/item
+      const qty = Math.max(0, num(line.qty, 0));
+      const unit = Math.max(0, num(line.unit_price, 0));
+      subtotalBeforeOverhead += Math.max(0, Math.round(qty * unit));
+      totalWeight += Math.max(0, num(line.weight_kg, 0));
+    }
+
+    const overheadPct = clampPercent(num(overheadPercentInput ? overheadPercentInput.value : 0, num(ui.settings.overhead_default_percent, 0)));
+    const overheadAmount = Math.round(subtotalBeforeOverhead * (overheadPct / 100));
+
+    const galv = computeGalvanizeCost();
+
+    const grandTotal = Math.round(subtotalBeforeOverhead + overheadAmount + (galv.enabled ? galv.total : 0));
+
+    return {
+      totalWeight: round2(totalWeight),
+      subtotalBeforeOverhead: Math.round(subtotalBeforeOverhead),
+      overheadPct,
+      overheadAmount,
+      galvanize: galv,
+      grandTotal
+    };
+  }
+
+  function renderTotals() {
+    const t = computeTotals();
+
+    if (subtotalBeforeOverheadEl) subtotalBeforeOverheadEl.textContent = formatNum(t.subtotalBeforeOverhead);
+    if (totalWeightEl) totalWeightEl.textContent = formatNum(t.totalWeight);
+
+    if (overheadAmountEl) overheadAmountEl.textContent = formatNum(t.overheadAmount);
+    if (grandTotalEl) grandTotalEl.textContent = formatNum(t.grandTotal);
+
+    if (galvanizeTotalEl) galvanizeTotalEl.textContent = formatNum(t.galvanize.enabled ? t.galvanize.total : 0);
+    if (galvanizeMiniState) galvanizeMiniState.textContent = t.galvanize.enabled ? `on (th=${t.galvanize.enabled ? ui.galvanize.thickness_mm : "-"})` : "off";
+
+    // hidden inputs for backend
+    if (overheadPercentHidden) overheadPercentHidden.value = String(t.overheadPct || 0);
+    if (includeGalvanizeInput) includeGalvanizeInput.value = t.galvanize.enabled ? "1" : "0";
+    if (document.getElementById("grandTotalHidden")) document.getElementById("grandTotalHidden").value = String(t.grandTotal || 0);
+    if (document.getElementById("totalWeightHidden")) document.getElementById("totalWeightHidden").value = String(t.totalWeight || 0);
+  }
+
+  // =========================================================
+  // Sync hidden (save lines only; exclude wage UI rows; append galvanize virtual lines if enabled)
+  // =========================================================
+  function syncHidden() {
+    const saveLines = getNonWageLines().map(x => ({ ...x }));
+
+    // ensure canonical sheet keys for backend
+    for (const ln of saveLines) {
+      if (String(ln.line_kind) === LK.SHEET) {
+        if (ln.length_mm == null && ln.sheet_len_mm != null) ln.length_mm = ln.sheet_len_mm;
+        if (ln.width_mm == null && ln.sheet_w_mm != null) ln.width_mm = ln.sheet_w_mm;
+        if (ln.sheet_len_mm == null && ln.length_mm != null) ln.sheet_len_mm = ln.length_mm;
+        if (ln.sheet_w_mm == null && ln.width_mm != null) ln.sheet_w_mm = ln.width_mm;
+      }
+    }
+
+    // inject galvanize lines into payload (one per thickness that has selections)
+    const galv = computeGalvanizeCost();
+    if (galv.enabled) {
+      // Create one galvanize line with per-thickness selections structure
+      const selections_by_thickness = {
+        "2": (ui.galvanize.selections_by_thickness["2"] || []).map(String),
+        "3": (ui.galvanize.selections_by_thickness["3"] || []).map(String),
+        "4": (ui.galvanize.selections_by_thickness["4"] || []).map(String)
+      };
+
+      saveLines.push({
+        line_kind: "galvanize",
+        line_id: "GALVANIZE",
+        line_key: "GALVANIZE",
+        title: `گالوانیزه`,
+        qty: 1,
+        thickness_mm: ui.galvanize.thickness_mm,
+        payload: { selections_by_thickness }
+      });
+
+      if (galv.transport > 0) {
+        saveLines.push({
+          line_kind: "galvanize_transport",
+          line_id: "GALV_TR",
+          line_key: "GALV_TR",
+          title: "حمل تا گالوانیزه",
+          qty: 1,
+          unit_price: galv.transport,
+          payload: {}
+        });
+      }
+    }
+
+    if (bomJsonInput) bomJsonInput.value = JSON.stringify(saveLines);
+
+    // selected datasets (ignore wage)
+    const set = new Set();
+    for (const r of saveLines) {
+      if (r.dataset_key) set.add(String(r.dataset_key));
+    }
+    if (selectedDatasetsInput) selectedDatasetsInput.value = Array.from(set).join(",");
+
+    if (bomCountBadge) {
+      const itemsCount = saveLines.length;
+      bomCountBadge.textContent = `${itemsCount} آیتم`;
+    }
+  }
+
+  // =========================================================
+  // Render BOM (table)
+  // =========================================================
+  function renderBom() {
+    ensurePlasticAutoLine();
+    bomTbody.innerHTML = "";
+
+    if (bom.length === 0) {
+      bomTbody.innerHTML = `
+        <tr>
+          <td colspan="6" class="py-28 text-center select-none">
+            <div class="flex flex-col items-center gap-2 opacity-80">
+              <span class="text-sm font-bold text-slate-800">لیست خالی است.</span>
+              <span class="text-xs text-slate-700">از پنل سمت چپ، قطعات را اضافه کنید.</span>
+            </div>
+          </td>
+        </tr>`;
+      renderTotals();
+      syncHidden();
+      return;
+    }
+
+    let visibleIndex = 0;
+
+    for (const line of bom.slice()) {
+      // wage UI rows
+      if (isWage(line)) {
+        const tr = document.createElement("tr");
+        tr.className = "row-hover border-b border-slate-300/70 last:border-0";
+
+        const parent = findLineById(line.parent_id);
+        const parentKind = parent ? String(parent.line_kind) : "";
+        const parentLabel = (parentKind === LK.PROFILE) ? "× تعداد پروفیل" : "× تعداد";
+
+        const total = calcWageTotal(line);
+        tr.innerHTML = `
+          <td class="py-3 px-4 text-right text-slate-500 text-xs font-mono select-none">—</td>
+          <td class="py-3 px-4">
+            <div class="flex items-center gap-2">
+              <span class="w-1.5 h-1.5 rounded-full bg-indigo-700"></span>
+              <span class="text-xs font-black text-indigo-900">${safeStr(line.label)}</span>
+              <span class="text-[10px] text-slate-600 font-mono mr-auto">${parentLabel}</span>
+            </div>
+          </td>
+          <td class="py-3 px-2 text-center"><span class="text-xs font-mono text-slate-600 tabular-nums">—</span></td>
+          <td class="py-3 px-4 text-left font-mono text-xs text-slate-800 pl-8 tabular-nums tracking-tight">${formatNum(num(line.unit_wage, 0))}</td>
+          <td class="py-3 px-4 text-left"><span class="text-indigo-800 font-black text-sm font-mono tabular-nums">${formatNum(total)}</span></td>
+          <td class="py-3 px-2 text-center"><span class="text-[10px] text-slate-500">—</span></td>
+        `;
+        bomTbody.appendChild(tr);
+        continue;
+      }
+
+      visibleIndex += 1;
+      const tr = document.createElement("tr");
+      tr.className = "row-hover border-b border-slate-300/70 last:border-0";
+
+      const isPipeRow = isPipe(line);
+      const isProfileRow = isProfile(line);
+      const isSheetRow = isSheet(line);
+      const isManualRow = isManual(line);
+      const isFixedRow = isFixed(line);
+
+      const qtyVal = Math.max(0, num(line.qty ?? 1, 1));
+
+      let itemTitle = safeStr(line.item_name || line.title || "");
+      let itemDesc = safeStr(line.desc_text || line.description || "");
+      let unitText = "---";
+      let rowTotal = 0;
+      let secondaryInfo = "";
+      let allowProps = false;
+      let lockRemove = false;
+
+      if (isPipeRow || isProfileRow) {
+        const c = calcPipeOrProfile(line);
+        rowTotal = c.materialCost;
+        unitText = (num(line.price_per_kg, 0) > 0) ? formatNum(line.price_per_kg) : "---";
+
+        const tag = isProfileRow ? "پروفیل" : "لوله";
+        const tagCls = isProfileRow ? "bg-cyan-50 text-cyan-900 border-cyan-200/70" : "bg-indigo-50 text-indigo-900 border-indigo-200/70";
+        const lenTxt = num(line.length_mm, 0) > 0 ? `${formatNum(line.length_mm)} mm` : "تنظیم نشده";
+        const wTxt = c.ok ? `${formatNum(c.weightKg)} kg` : "—";
+
+        secondaryInfo = `
+          <div class="flex flex-wrap items-center gap-2 mt-2">
+            <span class="text-[10px] ${tagCls} px-2 py-1 rounded-xl border font-mono">${tag}</span>
+            <span class="text-[10px] bg-slate-100/90 text-slate-800 px-2 py-1 rounded-xl border border-slate-300/60 font-mono">طول: ${lenTxt}</span>
+            <span class="text-[10px] bg-slate-100/90 text-slate-800 px-2 py-1 rounded-xl border border-slate-300/60 font-mono">وزن: ${wTxt}</span>
+            ${safeStr(line.size_text) ? `
+              <span class="text-[10px] bg-slate-100/90 text-slate-800 px-2 py-1 rounded-xl border border-slate-300/60 font-mono" title="${safeStr(line.hover_text || '')}">
+                ${safeStr(line.size_text)}
+              </span>
+            ` : ``}
+            ${!c.ok ? `
+              <span class="text-[10px] text-rose-700 bg-rose-50 px-2 py-1 rounded-xl border border-rose-200/70 font-bold">
+                نیاز به تنظیم پراپرتیز
+              </span>
+            ` : ``}
+          </div>
+        `;
+        allowProps = true;
+
+      } else if (isSheetRow) {
+        const c = calcSheetWork(line);
+
+        const nm = safeStr(line.sheet_item_name || line.item_name || line.item_key || "ورق");
+        const pt = safeStr(line.part_type || line.sheet_kind || "other");
+        const partLabel = ({ring:"رینگ",gusset:"لچکی",plate:"پلیت",punch:"پانچ",other:"سایر"})[pt] || "سایر";
+
+        itemTitle = `${nm} — ${partLabel}${safeStr(line.part_name) ? ` — ${safeStr(line.part_name)}` : ""}`;
+
+        rowTotal = c.sheetCost; // ورق (لیزر در جمع کلی)
+        unitText = num(line.price_per_kg, 0) > 0 ? formatNum(line.price_per_kg) : "---";
+
+        const thTxt = num(line.thickness_mm, 0) > 0 ? `${formatNum(line.thickness_mm)} mm` : "تنظیم نشده";
+        const dimsTxt = (num(line.length_mm,0) && num(line.width_mm,0)) ? `${formatNum(line.length_mm)}×${formatNum(line.width_mm)} mm` : (
+          (num(line.sheet_len_mm,0) && num(line.sheet_w_mm,0)) ? `${formatNum(line.sheet_len_mm)}×${formatNum(line.sheet_w_mm)} mm` : "تنظیم نشده"
+        );
+        const wTxt = c.weightKg ? `${formatNum(c.weightKg)} kg` : "—";
+
+        secondaryInfo = `
+          <div class="flex flex-wrap items-center gap-2 mt-2">
+            <span class="text-[10px] bg-emerald-50 text-emerald-900 px-2 py-1 rounded-xl border border-emerald-200/70 font-mono">ورق</span>
+            <span class="text-[10px] bg-slate-100/90 text-slate-800 px-2 py-1 rounded-xl border border-slate-300/60 font-mono">ضخامت: ${thTxt}</span>
+            <span class="text-[10px] bg-slate-100/90 text-slate-800 px-2 py-1 rounded-xl border border-slate-300/60 font-mono">ابعاد: ${dimsTxt}</span>
+            <span class="text-[10px] bg-slate-100/90 text-slate-800 px-2 py-1 rounded-xl border border-slate-300/60 font-mono">وزن: ${wTxt}</span>
+            <span class="text-[10px] bg-slate-100/90 text-slate-800 px-2 py-1 rounded-xl border border-slate-300/60 font-mono">لیزر/m: ${formatNum(c.perM)}</span>
+            ${!c.ok ? `
+              <span class="text-[10px] text-rose-700 bg-rose-50 px-2 py-1 rounded-xl border border-rose-200/70 font-bold">
+                نیاز به تنظیم پراپرتیز ورق
+              </span>
+            ` : ``}
+          </div>
+        `;
+        allowProps = true;
+
+      } else if (isFixedRow) {
+        const code = fixedCode(line);
+        const c = calcFixed(line);
+        const label = FIXED_LABEL[code] || "ثابت";
+        const auto = !!(line.payload && line.payload._auto);
+
+        itemTitle = safeStr(line.title) || label;
+        rowTotal = c.total;
+
+        secondaryInfo = `
+          <div class="flex flex-wrap items-center gap-2 mt-2">
+            <span class="text-[10px] bg-slate-100/90 text-slate-800 px-2 py-1 rounded-xl border border-slate-300/60 font-mono">ثابت</span>
+            <span class="text-[10px] bg-indigo-50 text-indigo-900 px-2 py-1 rounded-xl border border-indigo-200/70 font-mono">${label}</span>
+            ${auto ? `<span class="text-[10px] bg-amber-50 text-amber-800 px-2 py-1 rounded-xl border border-amber-200/70 font-bold">Auto</span>` : ``}
+          </div>
+        `;
+
+        if (code === "weld" || code === "polish" || code === "fasteners") {
+          unitText = `<input type="number" min="0" step="1" class="input-soft rounded-xl px-3 py-2 text-xs font-bold w-28 text-left font-mono tabular-nums"
+                             value="${Math.max(0, Math.round(num(line.unit_price,0))) || ""}" placeholder="ریال">`;
+        } else {
+          unitText = `<span class="text-xs font-mono tabular-nums text-slate-800">${formatNum(Math.round(c.unitPrice || 0))}</span>`;
+        }
+
+        if (code === "plastic" && auto) lockRemove = true;
+
+      } else if (isManualRow) {
+        itemTitle = safeStr(line.title || line.item_name || "سطر دستی");
+        itemDesc = safeStr(line.desc_text || "");
+        unitText = `<input type="number" min="0" step="1" class="input-soft rounded-xl px-3 py-2 text-xs font-bold w-28 text-left font-mono tabular-nums"
+                           value="${Math.max(0, Math.round(num(line.unit_price,0))) || ""}" placeholder="ریال">`;
+        rowTotal = Math.round(qtyVal * Math.max(0, num(line.unit_price, 0)));
+
+        secondaryInfo = `
+          <div class="flex items-center gap-2 mt-2">
+            <span class="text-[10px] bg-slate-100/90 text-slate-800 px-2 py-1 rounded-xl border border-slate-300/60 font-mono tracking-wide">
+              دستی
+            </span>
+          </div>
+        `;
+
+      } else {
+        unitText = num(line.unit_price, 0) > 0 ? formatNum(line.unit_price) : "---";
+        rowTotal = Math.round(qtyVal * Math.max(0, num(line.unit_price, 0)));
+
+        const dsLabel = safeStr(line.dataset_label || "");
+        const key = safeStr(line.item_key || "");
+
+        secondaryInfo = `
+          <div class="flex flex-wrap items-center gap-2 mt-2">
+            ${key ? `
+              <span class="text-[10px] bg-slate-100/90 text-slate-800 px-2 py-1 rounded-xl border border-slate-300/60 font-mono tracking-wide">
+                ${key}
+              </span>
+            ` : ``}
+            ${dsLabel ? `<span class="text-[10px] text-slate-700 hidden sm:inline-block">${dsLabel}</span>` : ``}
+          </div>
+        `;
+      }
+
+      const titleCell = isManualRow
+        ? `
+          <div class="flex flex-col gap-2">
+            <input type="text" class="input-soft rounded-xl px-3 py-2 text-xs font-bold w-full" value="${safeStr(itemTitle)}" placeholder="عنوان قطعه">
+            <input type="text" class="input-soft rounded-xl px-3 py-2 text-[11px] w-full" value="${safeStr(itemDesc)}" placeholder="توضیحات (اختیاری)">
+            ${secondaryInfo}
+          </div>
+        `
+        : `
+          <div class="flex flex-col gap-2">
+            <span class="text-slate-950 font-bold text-xs leading-5">${safeStr(itemTitle)}</span>
+            ${itemDesc ? `<div class="text-[11px] text-slate-600 mt-1 leading-5">${safeStr(itemDesc)}</div>` : ``}
+            ${secondaryInfo}
+          </div>
+        `;
+
+      let qtyCell = `
+        <input type="number" min="0" step="1"
+               class="qty-input w-20 bg-white/95 border border-slate-300/70 rounded-xl py-2 text-sm text-slate-950 shadow-sm tabular-nums"
+               value="${qtyVal}">
+      `;
+
+      if (isFixedRow) {
+        const code = fixedCode(line);
+        const c = calcFixed(line);
+
+        if (code === "plastic") {
+          qtyCell = `<span class="text-xs font-mono tabular-nums text-slate-800">${formatNum(round2(c.qty))}</span>`;
+        } else if (code === "labor") {
+          qtyCell = `
+            <input type="number" min="0" step="0.25"
+                   class="qty-input w-20 bg-white/95 border border-slate-300/70 rounded-xl py-2 text-sm text-slate-950 shadow-sm tabular-nums"
+                   value="${(num(line.qty,0) || "")}">
+          `;
+        } else if (code === "felt") {
+          qtyCell = `
+            <input type="number" min="0" step="0.1"
+                   class="qty-input w-20 bg-white/95 border border-slate-300/70 rounded-xl py-2 text-sm text-slate-950 shadow-sm tabular-nums"
+                   value="${(num(line.qty,0) || "")}">
+          `;
+        }
+      }
+
+      tr.innerHTML = `
+        <td class="py-4 px-4 text-right text-slate-600 text-xs font-mono select-none">${visibleIndex}</td>
+
+        <td class="py-4 px-4">${titleCell}</td>
+
+        <td class="py-4 px-2 text-center">${qtyCell}</td>
+
+        <td class="py-4 px-4 text-left font-mono text-xs text-slate-800 pl-8 tabular-nums tracking-tight">
+          ${unitText}
+        </td>
+
+        <td class="py-4 px-4 text-left">
+          <span class="text-emerald-700 font-black text-sm font-mono tracking-tight tabular-nums">${formatNum(rowTotal)}</span>
+          ${isSheetRow ? `<div class="text-[10px] text-slate-600 mt-1">لیزر در جمع نهایی لحاظ می‌شود.</div>` : ``}
+          ${isFixedRow && fixedCode(line)==="plastic" ? `<div class="text-[10px] text-slate-600 mt-1">۰.۸ × نمد</div>` : ``}
+        </td>
+
+        <td class="py-4 px-2 text-center">
+          <div class="flex items-center justify-center gap-2">
+            ${allowProps ? `
+              <button type="button" class="bom-prop w-9 h-9 rounded-xl border border-slate-300/70 text-slate-900 bg-white/95 hover:bg-indigo-700 hover:text-white hover:border-indigo-700 transition-all"
+                      title="پراپرتیز">
+                <i class="fa-solid fa-sliders"></i>
+              </button>
+            ` : ``}
+            ${lockRemove ? `
+              <span class="w-9 h-9 rounded-xl border border-slate-300/70 bg-white/70 flex items-center justify-center text-slate-400" title="سطر خودکار">
+                <i class="fa-solid fa-lock"></i>
+              </span>
+            ` : `
+              <button type="button" class="bom-remove w-9 h-9 rounded-xl border border-slate-300/70 text-slate-800 bg-white/95 hover:text-white hover:bg-rose-600 hover:border-rose-600 transition-all" title="حذف">×</button>
+            `}
+          </div>
+        </td>
+      `;
+
+      // qty handler
+      const qtyInput = tr.querySelector(".qty-input");
+      if (qtyInput) {
+        qtyInput.addEventListener("input", () => {
+          line.qty = Math.max(0, num(qtyInput.value, 0));
+          // if parent qty changes, wage totals change
+          renderBom();
+        });
+        qtyInput.addEventListener("click", () => qtyInput.select());
+      }
+
+      // manual edits
+      if (isManualRow) {
+        const textInputs = tr.querySelectorAll('td:nth-child(2) input[type="text"]');
+        const unitIn = tr.querySelector('td:nth-child(4) input[type="number"]');
+
+        const titleIn = textInputs[0] || null;
+        const descIn = textInputs[1] || null;
+
+        if (titleIn) {
+          titleIn.addEventListener("input", () => {
+            line.title = safeStr(titleIn.value);
+            line.item_name = line.title;
+            renderBom();
+          });
+        }
+        if (descIn) {
+          descIn.addEventListener("input", () => {
+            line.desc_text = safeStr(descIn.value);
+            renderBom();
+          });
+        }
+        if (unitIn) {
+          unitIn.addEventListener("input", () => {
+            line.unit_price = Math.max(0, num(unitIn.value, 0));
+            renderBom();
+          });
+        }
+      }
+
+      // fixed direct unit edits
+      if (isFixedRow) {
+        const code = fixedCode(line);
+        if (code === "weld" || code === "polish" || code === "fasteners") {
+          const unitIn = tr.querySelector('td:nth-child(4) input[type="number"]');
+          if (unitIn) {
+            unitIn.addEventListener("input", () => {
+              line.unit_price = Math.max(0, num(unitIn.value, 0));
+              renderBom();
+            });
+          }
+        }
+      }
+
+      // remove
+      const rm = tr.querySelector(".bom-remove");
+      if (rm) {
+        rm.addEventListener("click", () => {
+          const id = line.line_id;
+          const idx = bom.findIndex(x => String(x.line_id) === String(id));
+          if (idx >= 0) bom.splice(idx, 1);
+          removeChildren(id);
+
+          // if remove felt, remove auto plastic
+          if (isFixed(line) && fixedCode(line) === "felt") {
+            const plastic = ensureUniqueFixed("plastic");
+            if (plastic && plastic.payload && plastic.payload._auto) {
+              const pidx = bom.findIndex(x => x === plastic);
+              if (pidx >= 0) bom.splice(pidx, 1);
+            }
+          }
+
+          // if removed line was selected for galvanize, remove it from all thickness selections
+          for (const th of ["2", "3", "4"]) {
+            ui.galvanize.selections_by_thickness[th] = (ui.galvanize.selections_by_thickness[th] || []).filter(x => String(x) !== String(id));
+          }
+
+          renderBom();
+        });
+      }
+
+      // props
+      const propBtn = tr.querySelector(".bom-prop");
+      if (propBtn) {
+        propBtn.addEventListener("click", () => {
+          if (isPipeRow) {
+            window.dispatchEvent(new CustomEvent("pipe:open", { detail: { line } }));
+          } else if (isProfileRow) {
+            window.dispatchEvent(new CustomEvent("profile:open", { detail: { line } }));
+          } else if (isSheetRow) {
+            window.dispatchEvent(new CustomEvent("sheet:open", { detail: { line, settings: ui.settings } }));
+          }
+        });
+      }
+
+      bomTbody.appendChild(tr);
+    }
+
+    renderTotals();
+    syncHidden();
+  }
+
+  // =========================================================
+  // Catalog render
+  // =========================================================
+  function renderItems(list) {
+    itemsTbody.innerHTML = "";
+
+    if (!currentMeta) {
+      itemsTbody.innerHTML = `<tr><td colspan="3" class="py-16 text-center text-slate-700 text-xs select-none">یک کاتالوگ انتخاب کنید.</td></tr>`;
+      return;
+    }
+    if (!list || list.length === 0) {
+      itemsTbody.innerHTML = `<tr><td colspan="3" class="py-16 text-center text-slate-700 text-xs select-none">قطعه‌ای یافت نشد.</td></tr>`;
+      return;
+    }
+
+    const isAll = String(currentMeta.key) === "__all__";
+    const frag = document.createDocumentFragment();
+
+    list.forEach(it => {
+      const unitPrice = it.unit_price ? Number(it.unit_price) : 0;
+      const unitPriceText = it.unit_price ? formatNum(unitPrice) : "---";
+
+      const tr = document.createElement("tr");
+      tr.className = "row-hover cursor-pointer select-none border-b border-slate-300/70 last:border-0";
+
+      tr.onclick = () => {
+        addItemToBom(it, isAll);
+        tr.style.background = "rgba(79,70,229,0.10)";
+        setTimeout(() => tr.style.background = "", 160);
+      };
+
+      tr.innerHTML = `
+        <td class="py-3 px-4">
+          <div class="flex flex-col">
+            <span class="text-slate-950 text-xs font-bold line-clamp-1">${safeStr(it.item_name)}</span>
+            <div class="flex gap-2 mt-2">
+              <span class="text-[10px] text-slate-800 font-mono bg-slate-100/90 px-2 py-1 rounded-xl border border-slate-300/60 tracking-wide">
+                ${safeStr(it.item_key)}
+              </span>
+              ${isAll ? `<span class="text-[10px] text-indigo-900 bg-indigo-50 px-2 py-1 rounded-xl border border-indigo-200/70">${safeStr(it.dataset_label)}</span>` : ""}
+            </div>
+          </div>
+        </td>
+        <td class="py-3 px-4 text-left">
+          <span class="text-[11px] text-slate-900 font-mono bg-white/95 px-2 py-1 rounded-xl border border-slate-300/70 tabular-nums tracking-tight">
+            ${unitPriceText}
+          </span>
+        </td>
+        <td class="py-3 px-2 text-center">
+          <button type="button"
+                  class="w-9 h-9 rounded-xl border border-slate-300/70 text-slate-900 bg-white/95 hover:bg-indigo-700 hover:text-white hover:border-indigo-700 transition-all">+</button>
+        </td>
+      `;
+      frag.appendChild(tr);
+    });
+
+    itemsTbody.appendChild(frag);
+  }
+
+  function filterItemsByQuery(q) {
+    const raw = (q || "").trim().toLowerCase();
+    if (!raw) return currentItems;
+
+    return currentItems.filter(it => {
+      const blob = (safeStr(it.item_name) + " " + safeStr(it.item_key) + " " + safeStr(it.dataset_label)).toLowerCase();
+      return blob.includes(raw);
+    });
+  }
+
+  function addItemToBom(it, isAll) {
+    const realDatasetKey = isAll ? safeStr(it.dataset_key) : safeStr(currentMeta.key);
+    const realDatasetLabel = isAll ? safeStr(it.dataset_label) : safeStr(currentMeta.label);
+
+    const itemKey = safeStr(it.item_key);
+    const itemName = safeStr(it.item_name);
+
+    // Pipe
+    if (realDatasetKey === "pipe") {
+      const existing = bom.find(x =>
+        isPipe(x) &&
+        String(x.dataset_key) === "pipe" &&
+        String(x.item_key) === String(itemKey) &&
+        (!num(x.length_mm, 0))
+      );
+      if (existing) {
+        existing.qty = num(existing.qty, 1) + 1;
+        renderBom();
+        window.dispatchEvent(new CustomEvent("pipe:open", { detail: { line: existing } }));
+        return;
+      }
+
+      const line = {
+        line_kind: LK.PIPE,
+        line_id: uid(),
+        dataset_key: "pipe",
+        dataset_label: realDatasetLabel || "لوله",
+        item_key: itemKey,
+        item_name: itemName,
+
+        category: "",
+        outer_d_mm: null,
+        thickness_mm: null,
+        size_text: "",
+        hover_text: "",
+
+        price_per_kg: it.unit_price ? num(it.unit_price, 0) : 0,
+        weight_per_m: null,
+
+        qty: 1,
+        length_mm: null,
+
+        ops: { bend: false, forging: false, bracket: false },
+        wages: { bend: 0, forging: 0, bracket: 0 },
+      };
+
+      bom.push(line);
+      renderBom();
+      window.dispatchEvent(new CustomEvent("pipe:open", { detail: { line } }));
+      return;
+    }
+
+    // Profile
+    if (realDatasetKey === "profile") {
+      const existing = bom.find(x =>
+        isProfile(x) &&
+        String(x.dataset_key) === "profile" &&
+        String(x.item_key) === String(itemKey) &&
+        (!num(x.length_mm, 0))
+      );
+      if (existing) {
+        existing.qty = num(existing.qty, 1) + 1;
+        renderBom();
+        window.dispatchEvent(new CustomEvent("profile:open", { detail: { line: existing } }));
+        return;
+      }
+
+      const line = {
+        line_kind: LK.PROFILE,
+        line_id: uid(),
+        dataset_key: "profile",
+        dataset_label: realDatasetLabel || "پروفیل",
+        item_key: itemKey,
+        item_name: itemName,
+
+        category: "",
+        size_text: "",
+        hover_text: "",
+
+        price_per_kg: it.unit_price ? num(it.unit_price, 0) : 0,
+        weight_per_m: null,
+
+        qty: 1,
+        length_mm: null,
+
+        ops: { bend: false, cut: false },
+        wages: { bend: 0, cut: 0 },
+      };
+
+      bom.push(line);
+      renderBom();
+      window.dispatchEvent(new CustomEvent("profile:open", { detail: { line } }));
+      return;
+    }
+
+    // Sheet => sheet_work
+    const SHEET_KEYS = new Set(["sheet", "sheets", "ورق"]);
+    if (SHEET_KEYS.has(realDatasetKey)) {
+      const line = {
+        line_kind: LK.SHEET,
+        line_id: uid(),
+        dataset_key: realDatasetKey,
+        dataset_label: realDatasetLabel || "ورق",
+
+        item_key: itemKey,
+        item_name: itemName,
+
+        sheet_item_key: itemKey,
+        sheet_item_name: itemName,
+
+        qty: 1,
+        length_mm: null,
+        width_mm: null,
+        thickness_mm: null,
+
+        price_per_kg: (it.unit_price ? num(it.unit_price, 0) : 0),
+
+        part_type: "ring",
+        part_name: "",
+
+        desc_enabled: false,
+        desc_text: "",
+
+        laser_lifts: 0,
+        laser_meters: 0,
+      };
+
+      // keep UI aliases for older modal compatibility
+      line.sheet_len_mm = null;
+      line.sheet_w_mm = null;
+
+      bom.push(line);
+      renderBom();
+      window.dispatchEvent(new CustomEvent("sheet:open", { detail: { line, settings: ui.settings } }));
+      return;
+    }
+
+    // Items (no duplicates)
+    const exists = bom.find(x =>
+      !isWage(x) &&
+      String(x.dataset_key) === String(realDatasetKey) &&
+      String(x.item_key) === String(itemKey) &&
+      String(x.item_name) === String(itemName)
+    );
+    if (exists) return;
+
+    bom.push({
+      line_kind: LK.ITEM,
+      line_id: uid(),
+      dataset_key: realDatasetKey,
+      dataset_label: realDatasetLabel,
+      item_key: itemKey,
+      item_name: itemName,
+      unit_price: it.unit_price ? num(it.unit_price, 0) : 0,
+      qty: 1,
+      weight_kg: null,
+    });
+    renderBom();
+  }
+
+  // =========================================================
+  // Dataset loading
+  // =========================================================
+  async function loadDataset(key) {
+    currentItems = [];
+    currentMeta = null;
+    renderItems([]);
+
+    if (!key) { metaBadge.textContent = ""; return; }
+
+    metaBadge.textContent = "در حال بارگذاری…";
+
+    try {
+      const data = await fetchJson(API_DATASET(key), { method: "GET" });
+      const meta = data.meta || {};
+      currentMeta = { key: data.key, label: meta.label || data.key };
+      currentItems = Array.isArray(data.items) ? data.items : [];
+
+      metaBadge.textContent = `${currentItems.length} رکورد`;
+      renderItems(currentItems);
+    } catch {
+      metaBadge.textContent = "خطا";
+      itemsTbody.innerHTML = `<tr><td colspan="3" class="py-6 text-center text-rose-700 text-xs">خطا در بارگذاری.</td></tr>`;
+    }
+  }
+
+  // =========================================================
+  // Settings modal open/close
+  // =========================================================
+  function openSettings() {
+    if (!settingsModal) return;
+
+    // fill
+    stLaserLiftFee.value = Math.round(num(ui.settings.laser_lift_fee, 0)) || "";
+    stLaserPerM1mm.value = Math.round(getLaserRate1mmPerM()) || "";
+
+    stFeltPerKg.value = Math.round(num(ui.settings.felt_price_per_kg, 0)) || "";
+    stPlasticPerKg.value = Math.round(num(ui.settings.plastic_price_per_kg, 0)) || "";
+    stLaborPerHour.value = Math.round(num(ui.settings.labor_price_per_hour, 0)) || "";
+
+    stGalvRate2.value = Math.round(getGalvRatePerKg(2)) || "";
+    stGalvRate3.value = Math.round(getGalvRatePerKg(3)) || "";
+    stGalvRate4.value = Math.round(getGalvRatePerKg(4)) || "";
+    stGalvTransport.value = Math.round(num(ui.settings.transport_to_galvanize_default, 0)) || "";
+
+    stOverheadPercent.value = num(ui.settings.overhead_default_percent, 0) || "";
+    stSteelDensity.value = Math.round(getSteelDensity()) || "";
+
+    settingsModal.classList.remove("modal-hidden");
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeSettings() {
+    if (!settingsModal) return;
+    settingsModal.classList.add("modal-hidden");
+    document.documentElement.style.overflow = "";
+    document.body.style.overflow = "";
+  }
+
+  // =========================================================
+  // Galvanize modal open/close + render
+  // =========================================================
+  function setGalvThicknessRadio(mm) {
+    const v = String(mm);
+    const el = document.querySelector(`input[name="galvTh"][value="${CSS.escape(v)}"]`);
+    if (el) el.checked = true;
+  }
+  function getGalvThicknessFromRadio() {
+    const el = document.querySelector('input[name="galvTh"]:checked');
+    const v = el ? Math.trunc(num(el.value, 2)) : 2;
+    return [2,3,4].includes(v) ? v : 2;
+  }
+
+  function renderGalvLinesTable() {
+    if (!galvLinesTbody) return;
+
+    const lines = getNonWageLines().filter(ln => isPipe(ln) || isProfile(ln) || isSheet(ln));
+    if (!lines.length) {
+      galvLinesTbody.innerHTML = `<tr><td colspan="3" class="py-10 text-center text-xs text-slate-600">هیچ قلم وزن‌دار وجود ندارد.</td></tr>`;
+      return;
+    }
+
+    const sel = new Set((ui.galvanize.selected_line_ids || []).map(String));
+
+    galvLinesTbody.innerHTML = lines.map(ln => {
+      const id = String(ln.line_id);
+      const title = safeStr(ln.item_name || ln.title || ln.item_key || "—");
+      const w = lineWeightForGalv(ln);
+      const checked = sel.has(id) ? "checked" : "";
+      const kind = String(ln.line_kind);
+      const tag = (kind === LK.SHEET) ? "ورق" : (kind === LK.PROFILE ? "پروفیل" : "لوله");
+      return `
+        <tr data-id="${id}">
+          <td class="py-3 px-4">
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input type="checkbox" class="galv-line-check w-4 h-4" ${checked}>
+              <span class="text-[10px] font-mono text-slate-600">${tag}</span>
+            </label>
+          </td>
+          <td class="py-3 px-4">
+            <span class="text-xs font-bold text-slate-900">${title}</span>
+            <div class="text-[10px] text-slate-600 font-mono mt-1">${safeStr(ln.item_key || "")}</div>
+          </td>
+          <td class="py-3 px-4 text-left">
+            <span class="text-xs font-black font-mono tabular-nums text-slate-900">${formatNum(round2(w))}</span>
+          </td>
+        </tr>
+      `;
+    }).join("");
+
+    Array.from(galvLinesTbody.querySelectorAll("tr[data-id]")).forEach(tr => {
+      const id = tr.getAttribute("data-id");
+      const ck = tr.querySelector(".galv-line-check");
+      if (!ck) return;
+
+      ck.addEventListener("change", () => {
+        const arr = new Set((ui.galvanize.selected_line_ids || []).map(String));
+        if (ck.checked) arr.add(String(id));
+        else arr.delete(String(id));
+        ui.galvanize.selected_line_ids = Array.from(arr);
+        renderGalvSummary();
+      });
+    });
+  }
+
+  function renderGalvSummary() {
+    const galv = computeGalvanizeCost();
+    
+    // Count total selected items across all thicknesses
+    const totalSelected = Object.keys(ui.galvanize.selections_by_thickness).reduce(
+      (sum, th) => sum + (ui.galvanize.selections_by_thickness[th] || []).length, 
+      0
+    );
+
+    setChip(galvMiniBadge, ui.galvanize.enabled ? "on" : "off");
+    setChip(galvSelMeta, `selected=${totalSelected}`);
+    setChip(galvSelWeight, formatNum(galv.weight));
+    setChip(galvCostOnly, formatNum(galv.galv));
+
+    // transport hints
+    setChip(galvTransportDefaultHint, formatNum(Math.round(num(ui.settings.transport_to_galvanize_default,0))));
+  }
+
+  function openGalvModal() {
+    if (!galvModal) return;
+
+    galvEnabled.checked = !!ui.galvanize.enabled;
+    setGalvThicknessRadio(ui.galvanize.thickness_mm);
+
+    if (galvTransport) {
+      const cur = num(ui.galvanize.transport_cost, 0);
+      const def = num(ui.settings.transport_to_galvanize_default, 0);
+      galvTransport.value = Math.round(cur > 0 ? cur : def) || "";
+    }
+
+    // Initialize per-thickness UI
+    ui.galvanize.active_thickness_mm = ui.galvanize.thickness_mm;
+    document.querySelectorAll(".galv-thickness-btn").forEach(btn => {
+      btn.classList.remove("active");
+      if (parseInt(btn.getAttribute("data-thickness")) === ui.galvanize.active_thickness_mm) {
+        btn.classList.add("active");
+      }
+    });
+
+    renderGalvSelectionForThickness(ui.galvanize.active_thickness_mm);
+    renderGalvSummary();
+
+    galvModal.classList.remove("modal-hidden");
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeGalvModal() {
+    if (!galvModal) return;
+    galvModal.classList.add("modal-hidden");
+    document.documentElement.style.overflow = "";
+    document.body.style.overflow = "";
+  }
+
+  // =========================================================
+  // Fixed menu open/close
+  // =========================================================
+  function openFixedMenu() { if (fixedMenu) fixedMenu.classList.remove("hidden"); }
+  function closeFixedMenu() { if (fixedMenu) fixedMenu.classList.add("hidden"); }
+
+  function addFixedLine(code) {
+    const c = safeStr(code);
+    if (!c) return;
+
+    const exists = ensureUniqueFixed(c);
+    if (exists) {
+      if (c === "weld" || c === "polish" || c === "fasteners") exists.qty = Math.max(0, num(exists.qty, 0)) + 1;
+      renderBom();
+      toast("آیتم ثابت قبلاً اضافه شده بود ✓");
+      return;
+    }
+
+    const line = {
+      line_kind: LK.FIXED,
+      line_id: uid(),
+      title: FIXED_LABEL[c] || "ثابت",
+      qty: 1,
+      unit_price: 0,
+      payload: { fixed_code: c }
+    };
+
+    if (c === "labor") line.qty = 1;     // hours
+    if (c === "felt") line.qty = 1;      // kg
+    if (c === "weld" || c === "polish" || c === "fasteners") line.qty = 1;
+
+    bom.push(line);
+    if (c === "felt") ensurePlasticAutoLine();
+
+    renderBom();
+    toast("آیتم ثابت اضافه شد ✓");
+  }
+
+  // =========================================================
+  // Load product state from DB (recommended)
+  // =========================================================
+  function clearBomHard() {
+    bom.splice(0, bom.length);
+  }
+
+  function restoreFromDbPayload(payload) {
+    if (!payload || typeof payload !== "object" || !payload.ok) return false;
+
+    const p = payload.product || {};
+    if (productNameInput) productNameInput.value = safeStr(p.name || "");
+    if (productDescInput) productDescInput.value = safeStr(p.description || "");
+
+    // overhead
+    const op = num(p.overhead_percent, num(ui.settings.overhead_default_percent, 0));
+    if (overheadPercentInput) overheadPercentInput.value = String(op || 0);
+
+    // galvanize: derive from galvanize lines if any
+    let galvLine = null;
+    let trLine = null;
+
+    const rawLines = Array.isArray(payload.lines) ? payload.lines : [];
+    const baseLines = [];
+
+    for (const r of rawLines) {
+      const lk = safeStr(r.line_kind);
+      if (lk === "galvanize") { galvLine = r; continue; }
+      if (lk === "galvanize_transport") { trLine = r; continue; }
+      baseLines.push(r);
+    }
+
+    // rebuild BOM lines
+    clearBomHard();
+
+    for (const r of baseLines) {
+      const lk = safeStr(r.line_kind);
+      const id = safeStr(r.line_key || r.line_id || uid()) || uid();
+
+      const base = {
+        line_kind: lk || LK.ITEM,
+        line_id: id,
+
+        title: safeStr(r.title || ""),
+        description: safeStr(r.description || r.desc_text || ""),
+
+        dataset_key: safeStr(r.dataset_key || "") || "",
+        dataset_label: safeStr(r.dataset_label || ""),
+        item_key: safeStr(r.item_key || ""),
+        item_name: safeStr(r.item_name || ""),
+
+        qty: num(r.qty, 1),
+        unit_price: num(r.unit_price, 0),
+        weight_kg: (r.weight_kg === null || r.weight_kg === undefined) ? null : num(r.weight_kg, 0),
+
+        length_mm: (r.length_mm === null || r.length_mm === undefined) ? null : num(r.length_mm, 0),
+        width_mm: (r.width_mm === null || r.width_mm === undefined) ? null : num(r.width_mm, 0),
+        thickness_mm: (r.thickness_mm === null || r.thickness_mm === undefined) ? null : num(r.thickness_mm, 0),
+
+        weight_per_m: (r.weight_per_m === null || r.weight_per_m === undefined) ? null : num(r.weight_per_m, 0),
+        price_per_kg: (r.price_per_kg === null || r.price_per_kg === undefined) ? null : num(r.price_per_kg, 0),
+
+        laser_lifts: (r.laser_lifts === null || r.laser_lifts === undefined) ? 0 : num(r.laser_lifts, 0),
+        laser_meters: (r.laser_meters === null || r.laser_meters === undefined) ? 0 : num(r.laser_meters, 0),
+
+        sheet_kind: safeStr(r.sheet_kind || ""),
+        payload: (r.payload && typeof r.payload === "object") ? r.payload : {},
+      };
+
+      // restore sheet UI aliases
+      if (lk === LK.SHEET) {
+        base.sheet_len_mm = base.length_mm;
+        base.sheet_w_mm = base.width_mm;
+        // restore optional fields if existed in payload snapshot
+        if (base.payload) {
+          if (base.payload.part_type) base.part_type = safeStr(base.payload.part_type);
+          if (base.payload.part_name) base.part_name = safeStr(base.payload.part_name);
+          if (base.payload.desc_enabled !== undefined) base.desc_enabled = !!base.payload.desc_enabled;
+          if (base.payload.desc_text) base.desc_text = safeStr(base.payload.desc_text);
+          if (base.payload.sheet_item_key) base.sheet_item_key = safeStr(base.payload.sheet_item_key);
+          if (base.payload.sheet_item_name) base.sheet_item_name = safeStr(base.payload.sheet_item_name);
+        }
+      }
+
+      // restore pipe/profile ops/wages if snapshot had them
+      if (lk === LK.PIPE || lk === LK.PROFILE) {
+        if (base.payload && typeof base.payload === "object") {
+          if (base.payload.ops) base.ops = base.payload.ops;
+          if (base.payload.wages) base.wages = base.payload.wages;
+          if (base.payload.size_text) base.size_text = safeStr(base.payload.size_text);
+          if (base.payload.hover_text) base.hover_text = safeStr(base.payload.hover_text);
+          if (base.payload.outer_d_mm !== undefined) base.outer_d_mm = base.payload.outer_d_mm;
+        }
+      }
+
+      // fixed: keep payload.fixed_code
+      if (lk === LK.FIXED && base.payload && base.payload.fixed_code) {
+        // ok
+      }
+
+      bom.push(base);
+
+      // rebuild wage lines for UI if ops are on
+      if (lk === LK.PIPE) rebuildWageLinesForPipe(base);
+      if (lk === LK.PROFILE) rebuildWageLinesForProfile(base);
+    }
+
+    // galvanize: handle both old single-thickness and new per-thickness formats
+    if (galvLine) {
+      ui.galvanize.enabled = true;
+      ui.galvanize.thickness_mm = [2,3,4].includes(Math.trunc(num(galvLine.thickness_mm, 2))) ? Math.trunc(num(galvLine.thickness_mm, 2)) : 2;
+
+      const pl = (galvLine.payload && typeof galvLine.payload === "object") ? galvLine.payload : {};
+      
+      // Handle new per-thickness format (selections_by_thickness object)
+      if (pl.selections_by_thickness && typeof pl.selections_by_thickness === "object") {
+        ui.galvanize.selections_by_thickness = {
+          "2": Array.isArray(pl.selections_by_thickness["2"]) ? pl.selections_by_thickness["2"].map(String) : [],
+          "3": Array.isArray(pl.selections_by_thickness["3"]) ? pl.selections_by_thickness["3"].map(String) : [],
+          "4": Array.isArray(pl.selections_by_thickness["4"]) ? pl.selections_by_thickness["4"].map(String) : []
+        };
+      } else {
+        // Migrate old single-thickness format to per-thickness
+        const keys = Array.isArray(pl.selected_line_keys) ? pl.selected_line_keys.map(String) : [];
+        ui.galvanize.selections_by_thickness = {
+          "2": ui.galvanize.thickness_mm === 2 ? keys : [],
+          "3": ui.galvanize.thickness_mm === 3 ? keys : [],
+          "4": ui.galvanize.thickness_mm === 4 ? keys : []
+        };
+      }
+      
+      ui.galvanize.active_thickness_mm = ui.galvanize.thickness_mm;
+
+      const tr = trLine ? Math.max(0, num(trLine.unit_price, 0)) : 0;
+      ui.galvanize.transport_cost = tr > 0 ? tr : Math.max(0, num(ui.settings.transport_to_galvanize_default, 0));
+    } else {
+      ui.galvanize.enabled = false;
+      ui.galvanize.selections_by_thickness = { "2": [], "3": [], "4": [] };
+      ui.galvanize.active_thickness_mm = ui.galvanize.thickness_mm;
+      ui.galvanize.transport_cost = Math.max(0, num(ui.settings.transport_to_galvanize_default, 0));
+    }
+
+    return true;
+  }
+
+  async function loadProductFromApi() {
+    try {
+      setChip(dbInlineState, "loading…");
+      const data = await fetchJson(API_PRODUCT_PAYLOAD(ui.productId), { method: "GET" });
+      const ok = restoreFromDbPayload(data);
+      setChip(dbInlineState, ok ? "loaded" : "empty");
+      return ok;
+    } catch {
+      setChip(dbInlineState, "not_loaded");
+      return false;
+    }
+  }
+
+  // =========================================================
+  // Events wiring
+  // =========================================================
+  if (datasetSelect) {
+    datasetSelect.addEventListener("change", () => {
+      if (itemSearchInput) itemSearchInput.value = "";
+      loadDataset(datasetSelect.value);
+    });
+  }
+
+  if (itemSearchInput) {
+    itemSearchInput.addEventListener("input", () => {
+      const filtered = filterItemsByQuery(itemSearchInput.value);
+      setChip(metaBadge, currentMeta ? `${filtered.length} نتیجه` : "");
+      renderItems(filtered);
+    });
+  }
+
+  if (clearBomBtn) {
+    clearBomBtn.addEventListener("click", () => {
+      if (confirm("آیا از پاک کردن کل لیست اطمینان دارید؟")) {
+        clearBomHard();
+        ui.galvanize.selections_by_thickness = { "2": [], "3": [], "4": [] };
+        renderBom();
+      }
+    });
+  }
+
+  if (addManualRowBtn) {
+    addManualRowBtn.addEventListener("click", () => {
+      bom.push({
+        line_kind: LK.MANUAL,
+        line_id: uid(),
+        title: "",
+        desc_text: "",
+        qty: 1,
+        unit_price: 0,
+        weight_kg: null,
+      });
+      renderBom();
+      toast("سطر جدید اضافه شد ✓");
+    });
+  }
+
+  if (addFixedMenuBtn) {
+    addFixedMenuBtn.addEventListener("click", () => {
+      if (!fixedMenu) return;
+      if (fixedMenu.classList.contains("hidden")) openFixedMenu();
+      else closeFixedMenu();
+    });
+  }
+
+  document.addEventListener("mousedown", (e) => {
+    if (!fixedMenu || fixedMenu.classList.contains("hidden")) return;
+    const t = e.target;
+    if (t === addFixedMenuBtn) return;
+    if (fixedMenu.contains(t)) return;
+    closeFixedMenu();
+  });
+
+  if (fixedMenu) {
+    fixedMenu.querySelectorAll("button[data-fixed]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        addFixedLine(btn.getAttribute("data-fixed"));
+        closeFixedMenu();
+      });
+    });
+  }
+
+  // pipe/profile/sheet modal save events
+  window.addEventListener("pipe:saved", (ev) => {
+    const line = ev.detail && ev.detail.line ? ev.detail.line : null;
+    if (!line) return;
+
+    const idx = bom.findIndex(x => String(x.line_id) === String(line.line_id));
+    if (idx >= 0) bom[idx] = line;
+    else bom.push(line);
+
+    // save ops/wages snapshot for backend later
+    if (!bom[idx].payload) bom[idx].payload = {};
+    bom[idx].payload.ops = line.ops || {};
+    bom[idx].payload.wages = line.wages || {};
+    bom[idx].payload.size_text = line.size_text || "";
+    bom[idx].payload.hover_text = line.hover_text || "";
+    if (line.outer_d_mm !== undefined) bom[idx].payload.outer_d_mm = line.outer_d_mm;
+
+    rebuildWageLinesForPipe(line);
+    renderBom();
+  });
+
+  window.addEventListener("profile:saved", (ev) => {
+    const line = ev.detail && ev.detail.line ? ev.detail.line : null;
+    if (!line) return;
+
+    const idx = bom.findIndex(x => String(x.line_id) === String(line.line_id));
+    if (idx >= 0) bom[idx] = line;
+    else bom.push(line);
+
+    if (!bom[idx].payload) bom[idx].payload = {};
+    bom[idx].payload.ops = line.ops || {};
+    bom[idx].payload.wages = line.wages || {};
+    bom[idx].payload.size_text = line.size_text || "";
+    bom[idx].payload.hover_text = line.hover_text || "";
+
+    rebuildWageLinesForProfile(line);
+    renderBom();
+  });
+
+  window.addEventListener("sheet:saved", (ev) => {
+    const line = ev.detail && ev.detail.line ? ev.detail.line : null;
+    if (!line) return;
+
+    // ensure canonical sheet fields (length_mm/width_mm)
+    if (line.length_mm == null && line.sheet_len_mm != null) line.length_mm = line.sheet_len_mm;
+    if (line.width_mm == null && line.sheet_w_mm != null) line.width_mm = line.sheet_w_mm;
+    if (line.sheet_len_mm == null && line.length_mm != null) line.sheet_len_mm = line.length_mm;
+    if (line.sheet_w_mm == null && line.width_mm != null) line.sheet_w_mm = line.width_mm;
+
+    const idx = bom.findIndex(x => String(x.line_id) === String(line.line_id));
+    if (idx >= 0) bom[idx] = line;
+    else bom.push(line);
+
+    // snapshot UI fields to payload for backend restore
+    if (!bom[idx].payload) bom[idx].payload = {};
+    bom[idx].payload.part_type = line.part_type || line.sheet_kind || "other";
+    bom[idx].payload.part_name = line.part_name || "";
+    bom[idx].payload.desc_enabled = !!line.desc_enabled;
+    bom[idx].payload.desc_text = line.desc_text || "";
+    bom[idx].payload.sheet_item_key = line.sheet_item_key || line.item_key || "";
+    bom[idx].payload.sheet_item_name = line.sheet_item_name || line.item_name || "";
+
+    renderBom();
+    toast("پراپرتیز ورق ذخیره شد ✓");
+  });
+
+  // overhead percent input
+  if (overheadPercentInput) {
+    overheadPercentInput.addEventListener("input", () => {
+      renderTotals();
+      syncHidden();
+    });
+  }
+
+  // settings modal open/close/save
+  if (openSettingsBtn) openSettingsBtn.addEventListener("click", openSettings);
+  if (settingsCloseBtn) settingsCloseBtn.addEventListener("click", closeSettings);
+  if (settingsCancelBtn) settingsCancelBtn.addEventListener("click", closeSettings);
+
+  if (settingsModal) {
+    settingsModal.addEventListener("mousedown", (e) => {
+      const isBackdrop = e.target && e.target.dataset && e.target.dataset.backdrop === "1";
+      if (isBackdrop) closeSettings();
+    });
+  }
+
+  if (settingsSaveBtn) {
+    settingsSaveBtn.addEventListener("click", async () => {
+      try {
+        ui.settings.laser_lift_fee = Math.max(0, num(stLaserLiftFee.value, 0));
+        ui.settings.laser_meter_fee_by_thickness_mm = { "1": Math.max(0, num(stLaserPerM1mm.value, 0)) };
+
+        ui.settings.felt_price_per_kg = Math.max(0, num(stFeltPerKg.value, 0));
+        ui.settings.plastic_price_per_kg = Math.max(0, num(stPlasticPerKg.value, 0));
+        ui.settings.labor_price_per_hour = Math.max(0, num(stLaborPerHour.value, 0));
+
+        ui.settings.galvanize_price_per_kg_by_thickness_mm = {
+          "2": Math.max(0, num(stGalvRate2.value, 0)),
+          "3": Math.max(0, num(stGalvRate3.value, 0)),
+          "4": Math.max(0, num(stGalvRate4.value, 0)),
+        };
+        ui.settings.transport_to_galvanize_default = Math.max(0, num(stGalvTransport.value, 0));
+
+        ui.settings.overhead_default_percent = clampPercent(stOverheadPercent.value);
+        ui.settings.steel_density_kg_m3 = Math.max(1, num(stSteelDensity.value, 7900));
+
+        saveSettingsLocal();
+        setChip(settingsStatus, "saving(api)…");
+        await saveSettingsToApi();
+        setChip(settingsStatus, "saved(api)");
+        setChip(settingsInlineState, "settings: db");
+
+        // apply defaults to overhead input if empty
+        if (overheadPercentInput && safeStr(overheadPercentInput.value).trim() === "") {
+          overheadPercentInput.value = String(ui.settings.overhead_default_percent || 0);
+        }
+        if (overheadDefaultHint) overheadDefaultHint.textContent = `default: ${ui.settings.overhead_default_percent || 0}`;
+
+        // if galvanize transport is 0, update its current from settings default
+        if (ui.galvanize.transport_cost <= 0) {
+          ui.galvanize.transport_cost = Math.max(0, num(ui.settings.transport_to_galvanize_default, 0));
+        }
+
+        renderBom();
+        toast("تنظیمات ذخیره شد ✓");
+        closeSettings();
+      } catch (e) {
+        setChip(settingsStatus, "save_failed");
+        toast("ذخیره تنظیمات ناموفق بود.");
+      }
+    });
+  }
+
+  // galvanize modal events
+  if (openGalvanizeBtn) openGalvanizeBtn.addEventListener("click", openGalvModal);
+  if (galvCloseBtn) galvCloseBtn.addEventListener("click", closeGalvModal);
+  if (galvCancelBtn) galvCancelBtn.addEventListener("click", closeGalvModal);
+
+  if (galvModal) {
+    galvModal.addEventListener("mousedown", (e) => {
+      const isBackdrop = e.target && e.target.dataset && e.target.dataset.backdrop === "1";
+      if (isBackdrop) closeGalvModal();
+    });
+  }
+
+  if (galvEnabled) {
+    galvEnabled.addEventListener("change", () => {
+      ui.galvanize.enabled = !!galvEnabled.checked;
+      renderGalvSummary();
+    });
+  }
+
+  document.querySelectorAll('input[name="galvTh"]').forEach(r => {
+    r.addEventListener("change", () => {
+      ui.galvanize.thickness_mm = getGalvThicknessFromRadio();
+      renderGalvSummary();
+    });
+  });
+
+  if (galvTransport) {
+    galvTransport.addEventListener("input", () => {
+      ui.galvanize.transport_cost = Math.max(0, num(galvTransport.value, 0));
+      renderGalvSummary();
+    });
+  }
+
+  if (galvSelectAllBtn) {
+    galvSelectAllBtn.addEventListener("click", () => {
+      const lines = getNonWageLines().filter(ln => isPipe(ln) || isProfile(ln) || isSheet(ln));
+      ui.galvanize.selected_line_ids = lines.map(ln => String(ln.line_id));
+      renderGalvLinesTable();
+      renderGalvSummary();
+    });
+  }
+
+  if (galvClearBtn) {
+    galvClearBtn.addEventListener("click", () => {
+      ui.galvanize.selected_line_ids = [];
+      renderGalvLinesTable();
+      renderGalvSummary();
+    });
+  }
+
+  if (galvSaveBtn) {
+    galvSaveBtn.addEventListener("click", () => {
+      ui.galvanize.enabled = !!galvEnabled.checked;
+      ui.galvanize.thickness_mm = getGalvThicknessFromRadio();
+      ui.galvanize.transport_cost = Math.max(0, num(galvTransport.value, Math.max(0, num(ui.settings.transport_to_galvanize_default, 0))));
+
+      saveGalvLocal();
+      closeGalvModal();
+
+      renderBom();
+      toast("گالوانیزه ذخیره شد ✓");
+    });
+  }
+
+  // =========================================================
+  // Galvanize per-thickness UI
+  // =========================================================
+  const galvPickerOverlay = document.getElementById("galvPickerOverlay");
+  const galvPickerModal = document.getElementById("galvPickerModal");
+  const galvPickerCloseBtn = document.getElementById("galvPickerCloseBtn");
+  const galvPickerCancelBtn = document.getElementById("galvPickerCancelBtn");
+  const galvPickerSaveBtn = document.getElementById("galvPickerSaveBtn");
+  const galvPickerLinesTbody = document.getElementById("galvPickerLinesTbody");
+  const pickerThicknessLabel = document.getElementById("pickerThicknessLabel");
+  const galvSelLinesTbody = document.getElementById("galvSelLinesTbody");
+  const galvAddItemsBtn = document.getElementById("galvAddItemsBtn");
+  const galvSelCountBadge = document.getElementById("galvSelCountBadge");
+
+  function renderGalvSelectionForThickness(thickness) {
+    if (!galvSelLinesTbody) return;
+
+    const thStr = String(thickness);
+    const selectedIds = new Set((ui.galvanize.selections_by_thickness[thStr] || []).map(String));
+    const lines = getNonWageLines().filter(ln => isPipe(ln) || isProfile(ln) || isSheet(ln));
+    const selectedLines = lines.filter(ln => selectedIds.has(String(ln.line_id)));
+
+    if (!selectedLines.length) {
+      galvSelLinesTbody.innerHTML = `<tr><td colspan="3" class="py-8 text-center text-xs text-slate-600">هیچ اقلامی انتخاب نشده</td></tr>`;
+      if (galvSelCountBadge) galvSelCountBadge.textContent = "0";
+      return;
+    }
+
+    galvSelLinesTbody.innerHTML = selectedLines.map(ln => {
+      const id = String(ln.line_id);
+      const title = safeStr(ln.item_name || ln.title || ln.item_key || "—");
+      const w = lineWeightForGalv(ln);
+      return `
+        <tr data-id="${id}">
+          <td class="py-3 px-4">
+            <span class="text-xs font-bold text-slate-900">${title}</span>
+            <div class="text-[10px] text-slate-600 font-mono mt-1">${safeStr(ln.item_key || "")}</div>
+          </td>
+          <td class="py-3 px-4 text-left">
+            <span class="text-xs font-black font-mono tabular-nums text-slate-900">${formatNum(round2(w))}</span>
+          </td>
+          <td class="py-3 px-2 w-8 text-center">
+            <button type="button" class="galv-item-remove-btn text-red-600 hover:text-red-700 font-black text-lg leading-none" style="background:none; border:none; cursor:pointer; padding:0;">×</button>
+          </td>
+        </tr>
+      `;
+    }).join("");
+
+    // Add delete handlers for each item
+    Array.from(galvSelLinesTbody.querySelectorAll(".galv-item-remove-btn")).forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        const tr = btn.closest("tr");
+        const id = tr.getAttribute("data-id");
+        const thStr = String(ui.galvanize.active_thickness_mm);
+        ui.galvanize.selections_by_thickness[thStr] = (ui.galvanize.selections_by_thickness[thStr] || []).filter(x => String(x) !== String(id));
+        renderGalvSelectionForThickness(ui.galvanize.active_thickness_mm);
+        renderGalvSummary();
+      });
+    });
+
+    if (galvSelCountBadge) galvSelCountBadge.textContent = String(selectedLines.length);
+  }
+
+  // Render picker available items for current thickness
+  function renderGalvPickerItems(thickness) {
+    if (!galvPickerLinesTbody) return;
+
+    const thStr = String(thickness);
+    const lines = getNonWageLines().filter(ln => isPipe(ln) || isProfile(ln) || isSheet(ln));
+    
+    // Collect all already-selected IDs across all thicknesses (not just current)
+    const allSelectedIds = new Set();
+    for (const th of ["2", "3", "4"]) {
+      (ui.galvanize.selections_by_thickness[th] || []).forEach(id => allSelectedIds.add(String(id)));
+    }
+    
+    // Show only items not selected in ANY thickness
+    // (if item is selected for 2mm, it won't appear in pickers for 3mm or 4mm)
+    const availableLines = lines.filter(ln => !allSelectedIds.has(String(ln.line_id)));
+
+    if (!availableLines.length) {
+      galvPickerLinesTbody.innerHTML = `<tr><td colspan="3" class="py-10 text-center text-xs text-slate-600">تمام اقلام انتخاب شده‌اند</td></tr>`;
+      return;
+    }
+
+    galvPickerLinesTbody.innerHTML = availableLines.map(ln => {
+      const id = String(ln.line_id);
+      const title = safeStr(ln.item_name || ln.title || ln.item_key || "—");
+      const w = lineWeightForGalv(ln);
+      const kind = String(ln.line_kind);
+      const tag = (kind === LK.SHEET) ? "ورق" : (kind === LK.PROFILE ? "پروفیل" : "لوله");
+      return `
+        <tr data-id="${id}">
+          <td class="py-3 px-4 text-center">
+            <input type="checkbox" class="galv-picker-check w-4 h-4" data-id="${id}">
+          </td>
+          <td class="py-3 px-4">
+            <span class="text-xs font-bold text-slate-900">${title}</span>
+            <div class="text-[10px] text-slate-600 font-mono mt-1">${tag}</div>
+          </td>
+          <td class="py-3 px-4 text-left">
+            <span class="text-xs font-black font-mono tabular-nums text-slate-900">${formatNum(round2(w))}</span>
+          </td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  // Thickness button click handlers
+  document.querySelectorAll(".galv-thickness-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const th = parseInt(btn.getAttribute("data-thickness")) || 2;
+      
+      // Update active state
+      document.querySelectorAll(".galv-thickness-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      
+      ui.galvanize.active_thickness_mm = th;
+      renderGalvSelectionForThickness(th);
+      renderGalvSummary();
+    });
+  });
+
+  // Picker modal open
+  if (galvAddItemsBtn) {
+    galvAddItemsBtn.addEventListener("click", () => {
+      if (!galvPickerModal || !galvPickerOverlay) return;
+      
+      const th = ui.galvanize.active_thickness_mm;
+      if (pickerThicknessLabel) pickerThicknessLabel.textContent = `${th} میل`;
+      
+      renderGalvPickerItems(th);
+      galvPickerOverlay.style.display = "block";
+      galvPickerModal.style.display = "flex";
+    });
+  }
+
+  // Picker modal close handlers
+  const closePicker = () => {
+    if (galvPickerModal) galvPickerModal.style.display = "none";
+    if (galvPickerOverlay) galvPickerOverlay.style.display = "none";
+  };
+
+  if (galvPickerCloseBtn) {
+    galvPickerCloseBtn.addEventListener("click", closePicker);
+  }
+  if (galvPickerCancelBtn) {
+    galvPickerCancelBtn.addEventListener("click", closePicker);
+  }
+  if (galvPickerOverlay) {
+    galvPickerOverlay.addEventListener("click", closePicker);
+  }
+
+  // Picker save button handler
+  if (galvPickerSaveBtn) {
+    galvPickerSaveBtn.addEventListener("click", () => {
+      const thStr = String(ui.galvanize.active_thickness_mm);
+      const checked = Array.from((galvPickerLinesTbody || {querySelectorAll: () => []}).querySelectorAll(".galv-picker-check:checked"));
+      const newIds = checked.map(cb => String(cb.getAttribute("data-id")));
+      
+      // Add to current thickness
+      const currentSet = new Set((ui.galvanize.selections_by_thickness[thStr] || []).map(String));
+      newIds.forEach(id => currentSet.add(id));
+      ui.galvanize.selections_by_thickness[thStr] = Array.from(currentSet);
+      
+      renderGalvSelectionForThickness(ui.galvanize.active_thickness_mm);
+      renderGalvSummary();
+      closePicker();
+      toast(`${newIds.length} اقلام اضافه شد ✓`);
+    });
+  }
+
+
+  // images preview (max 10) with main image selection
+  const imagePreviewModal = document.getElementById("imagePreviewModal");
+  const imagePreviewImg = document.getElementById("imagePreviewImg");
+  const imagePreviewCloseBtn = document.getElementById("imagePreviewCloseBtn");
+  const mainImageIndex = document.getElementById("mainImageIndex");
+  const mainImageName = document.getElementById("mainImageName");
+  let currentFiles = []; // Stored as File objects (not FileList)
+  let fileDataTransfer = null; // DataTransfer for maintaining files in input
+
+  function openImagePreview(src) {
+    if (!imagePreviewModal) return;
+    imagePreviewImg.src = src;
+    imagePreviewModal.classList.remove("hidden");
+  }
+
+  if (imagePreviewCloseBtn) {
+    imagePreviewCloseBtn.addEventListener("click", () => {
+      imagePreviewModal.classList.add("hidden");
+    });
+  }
+
+  if (imagePreviewModal) {
+    imagePreviewModal.addEventListener("click", (e) => {
+      if (e.target === imagePreviewModal) {
+        imagePreviewModal.classList.add("hidden");
+      }
+    });
+  }
+
+  function renderImagesPreview(files) {
+    if (!productImagesPreview) return;
+    const arr = Array.from(files || []).slice(0, 10);
+
+    const mainContainer = document.getElementById("mainImagePreviewContainer");
+
+    if (!arr.length) {
+      productImagesPreview.innerHTML = `<span class="text-xs text-slate-600">—</span>`;
+      if (mainContainer) {
+        mainContainer.innerHTML = `
+          <div class="flex flex-col items-center gap-2 text-slate-600">
+            <i class="fa-solid fa-image text-4xl opacity-40"></i>
+            <span class="text-xs font-bold opacity-60">انتخاب عکس اصلی</span>
+          </div>
+        `;
+      }
+      mainImageIndex.value = "-1";
+      return;
+    }
+
+    productImagesPreview.innerHTML = "";
+    const frag = document.createDocumentFragment();
+    const mainIdx = parseInt(mainImageIndex.value) || -1;
+
+    arr.forEach((f, idx) => {
+      const url = URL.createObjectURL(f);
+      const isMain = idx === mainIdx;
+      
+      const wrapper = document.createElement("div");
+      wrapper.className = "relative group";
+      
+      const img = document.createElement("img");
+      img.src = url;
+      img.alt = f.name;
+      img.className = "img-thumb";
+      img.title = f.name;
+      img.style.cursor = "pointer";
+      
+      // Badge for main image
+      if (isMain) {
+        const badge = document.createElement("div");
+        badge.className = "img-thumb-main-badge";
+        badge.textContent = "عکس اصلی";
+        wrapper.appendChild(badge);
+      }
+      
+      // Remove button (hidden until hover)
+      const removeBtn = document.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.className = "absolute top-1 left-1 w-6 h-6 bg-red-500/80 text-white rounded-full flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity";
+      removeBtn.innerHTML = '<i class="fa-solid fa-x"></i>';
+      removeBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        // Remove file from currentFiles array
+        currentFiles = currentFiles.filter((file, i) => i !== idx);
+        // Update main image index if needed
+        if (parseInt(mainImageIndex.value) === idx) {
+          mainImageIndex.value = "-1";
+          mainImageName.value = "";
+        } else if (parseInt(mainImageIndex.value) > idx) {
+          mainImageIndex.value = String(parseInt(mainImageIndex.value) - 1);
+        }
+        // Re-render
+        renderImagesPreview(currentFiles);
+      });
+      wrapper.appendChild(removeBtn);
+      
+      // Click handler: single click = set as main, double click = preview
+      let clickCount = 0;
+      let clickTimeout;
+      
+      img.addEventListener("click", (e) => {
+        e.stopPropagation();
+        clickCount++;
+        
+        if (clickCount === 1) {
+          clickTimeout = setTimeout(() => {
+            // Single click: set as main
+            if (!isMain) {
+              mainImageIndex.value = idx.toString();
+              mainImageName.value = f.name;
+              renderImagesPreview(currentFiles);
+            }
+            clickCount = 0;
+          }, 300);
+        } else if (clickCount === 2) {
+          clearTimeout(clickTimeout);
+          // Double click: preview (only if main)
+          if (isMain) {
+            openImagePreview(url);
+          }
+          clickCount = 0;
+        }
+      });
+      
+      // Important: Keep the URL alive until the image is loaded
+      img.onload = () => {
+        // Don't revoke yet - keep the URL for display
+      };
+      
+      wrapper.appendChild(img);
+      frag.appendChild(wrapper);
+    });
+
+    productImagesPreview.appendChild(frag);
+
+    // Update main image display
+    if (mainIdx >= 0 && mainIdx < arr.length) {
+      const mainFile = arr[mainIdx];
+      const mainUrl = URL.createObjectURL(mainFile);
+      
+      if (mainContainer) {
+        // Clear previous content first
+        mainContainer.innerHTML = '';
+        const img = document.createElement("img");
+        img.src = mainUrl;
+        img.alt = "عکس اصلی";
+        img.style.width = "100%";
+        img.style.height = "100%";
+        img.style.objectFit = "cover";
+        mainContainer.appendChild(img);
+      }
+    } else {
+      if (mainContainer) {
+        mainContainer.innerHTML = `
+          <div class="flex flex-col items-center gap-2 text-slate-600">
+            <i class="fa-solid fa-image text-4xl opacity-40"></i>
+            <span class="text-xs font-bold opacity-60">انتخاب عکس اصلی</span>
+          </div>
+        `;
+      }
+    }
+  }
+
+  if (productImagesInput) {
+    productImagesInput.addEventListener("change", () => {
+      // Get newly selected files
+      const newFiles = productImagesInput.files || [];
+      
+      // Accumulate files: convert FileList to array, merge with existing
+      const newFileArray = Array.from(newFiles);
+      currentFiles = [...currentFiles, ...newFileArray];
+      
+      // Keep only first 10 files
+      if (currentFiles.length > 10) {
+        currentFiles = currentFiles.slice(0, 10);
+        toast("حداکثر ۱۰ عکس مجاز است.");
+      } else if (newFiles.length > 0) {
+        toast(`${newFiles.length} عکس اضافه شد (کل: ${currentFiles.length})`);
+      }
+      
+      // Update the input's FileList using DataTransfer
+      try {
+        fileDataTransfer = new DataTransfer();
+        currentFiles.forEach(file => {
+          fileDataTransfer.items.add(file);
+        });
+        productImagesInput.files = fileDataTransfer.files;
+      } catch (e) {
+        console.log("Note: Cannot update input.files directly (expected in some browsers)");
+      }
+      
+      renderImagesPreview(currentFiles);
+    });
+  }
+
+  // Draft save handler
+  const saveDraftBtn = document.getElementById("saveDraftBtn");
+  const saveDraftHeaderBtn = document.getElementById("saveDraftHeaderBtn");
+  
+  async function handleSaveDraft() {
+    const name = (productNameInput?.value || "").trim() || "بدون نام";
+    const desc = (productDescInput?.value || "").trim();
+    
+    const t = computeTotals();
+    
+    const groupSlugInput = document.getElementById("groupSlugInput");
+    const subcatSlugInput = document.getElementById("subcategorySlugInput");
+    
+    const payload = {
+      draft_name: name,
+      draft_desc: desc,
+      bom_json: JSON.parse(bomJsonInput?.value || "[]"),
+      overhead_percent: t.overheadPct || 0,
+      include_galvanize: ui.galvanize.enabled ? 1 : 0,
+      group_slug: groupSlugInput?.value || "",
+      subcategory_slug: subcatSlugInput?.value || "",
+    };
+    
+    try {
+      const res = await fetch("/archive/api/draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        toast("✓ درفت ذخیره شد");
+      } else {
+        toast("✗ خطا در ذخیره درفت");
+      }
+    } catch (err) {
+      toast("✗ خطا ارتباط");
+    }
+  }
+  
+  if (saveDraftBtn) {
+    saveDraftBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      handleSaveDraft();
+    });
+  }
+  
+  if (saveDraftHeaderBtn) {
+    saveDraftHeaderBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      handleSaveDraft();
+    });
+  }
+
+  // esc shortcuts
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (settingsModal && !settingsModal.classList.contains("modal-hidden")) closeSettings();
+    if (galvModal && !galvModal.classList.contains("modal-hidden")) closeGalvModal();
+    if (fixedMenu && !fixedMenu.classList.contains("hidden")) closeFixedMenu();
+  });
+
+  // =========================================================
+  // Init
+  // =========================================================
+  async function init() {
+    // product code display
+    if (productCodeInput) productCodeInput.value = ui.productId;
+
+    // load settings local first
+    const hasLocal = loadSettingsLocal();
+    setChip(settingsInlineState, hasLocal ? "settings: local" : "settings: —");
+
+    // load galvanize local
+    loadGalvLocal();
+
+    // then try API settings
+    try {
+      setChip(settingsStatus, "loading(api)…");
+      const ok = await loadSettingsFromApi();
+      if (ok) {
+        saveSettingsLocal();
+        setChip(settingsInlineState, "settings: db");
+        setChip(settingsStatus, "loaded(api)");
+      } else {
+        setChip(settingsStatus, hasLocal ? "loaded(local)" : "no_settings");
+      }
+    } catch {
+      setChip(settingsStatus, hasLocal ? "loaded(local)" : "api_failed");
+    }
+
+    // overhead defaults
+    if (overheadDefaultHint) overheadDefaultHint.textContent = `default: ${ui.settings.overhead_default_percent || 0}`;
+    if (overheadPercentInput && safeStr(overheadPercentInput.value).trim() === "") {
+      overheadPercentInput.value = String(ui.settings.overhead_default_percent || 0);
+    }
+    ui.galvanize.transport_cost = Math.max(0, num(ui.galvanize.transport_cost, 0)) || Math.max(0, num(ui.settings.transport_to_galvanize_default, 0));
+
+    // load product from DB (if exists)
+    await loadProductFromApi();
+
+    // Load archived product data if available (from customize button)
+    {% if archived_product %}
+    const archivedData = {{ archived_product|tojson }};
+    if (archivedData) {
+      // Load BOM
+      if (archivedData.bom_json) {
+        bom.splice(0, bom.length);
+        bom.push(...archivedData.bom_json);
+      }
+      // Load main image if exists
+      if (archivedData.primary_image_base64) {
+        const imagePreview = document.getElementById("mainImagePreviewContainer");
+        if (imagePreview) {
+          const imgHtml = `<img src="data:${archivedData.primary_image_mime};base64,${archivedData.primary_image_base64}" 
+                                 alt="Archived Image" 
+                                 class="w-full rounded-xl shadow-md" 
+                                 style="max-height: 200px; object-fit: cover;">`;
+          imagePreview.innerHTML = imgHtml;
+        }
+      }
+    }
+    {% endif %}
+
+    // initial render
+    renderBom();
+  }
+
+  init();
+})();
+</script>
+
+<!-- =============================================
+     مودال درفت‌ها - لیست درفت‌های ذخیره شده
+     ============================================= -->
+<div id="draftsModal" class="modal-root modal-hidden">
+  <div class="modal-backdrop" data-backdrop="1"></div>
+  <div class="modal-wrap">
+    <div class="modal-card">
+      <div class="modal-head px-6 py-5 flex items-center justify-between">
+        <div class="flex flex-col">
+          <div class="text-[11px] font-extrabold tracking-[.14em] uppercase text-slate-600">Drafts</div>
+          <div class="text-base font-black text-slate-950 mt-1">درفت‌های ذخیره شده</div>
+          <div class="text-[11px] text-slate-600 mt-2">
+            یک درفت انتخاب کنید تا ادامه کار دهید یا حذف کنید
+          </div>
+        </div>
+        <button type="button" id="draftsCloseBtn"
+                class="w-11 h-11 rounded-2xl border border-slate-300/70 bg-white/90 hover:bg-rose-600 hover:text-white hover:border-rose-600 transition-all text-slate-900 font-black">
+          ×
+        </button>
+      </div>
+
+      <div class="modal-body p-6 custom-scroll" id="draftsContainer" style="max-height: 500px; overflow-y: auto;">
+        <div class="text-center py-8">
+          <i class="fa-solid fa-spinner fa-spin text-2xl text-slate-400 mb-3"></i>
+          <p class="text-sm text-slate-600">در حال بارگذاری درفت‌ها...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// =============================================
+// Drafts Modal Management
+// =============================================
+
+const draftsModal = document.getElementById("draftsModal");
+const draftsCloseBtn = document.getElementById("draftsCloseBtn");
+const draftsContainer = document.getElementById("draftsContainer");
+
+// Close drafts modal
+if (draftsCloseBtn) {
+  draftsCloseBtn.addEventListener("click", () => {
+    draftsModal.classList.add("modal-hidden");
+  });
+}
+
+// Load and display drafts
+async function loadDrafts() {
+  try {
+    const res = await fetch("/archive/api/drafts");
+    const data = await res.json();
+    
+    if (!res.ok || !data.ok) {
+      draftsContainer.innerHTML = `
+        <div class="text-center py-8">
+          <i class="fa-solid fa-exclamation-circle text-2xl text-rose-600 mb-3"></i>
+          <p class="text-sm text-slate-600">خطا در بارگذاری درفت‌ها</p>
+        </div>
+      `;
+      return;
+    }
+
+    const drafts = data.drafts || [];
+    
+    if (drafts.length === 0) {
+      draftsContainer.innerHTML = `
+        <div class="text-center py-8">
+          <i class="fa-solid fa-file-pen text-2xl text-slate-300 mb-3"></i>
+          <p class="text-sm text-slate-600">درفتی ذخیره نشده است</p>
+        </div>
+      `;
+      return;
+    }
+
+    let html = '<div class="space-y-3">';
+    
+    for (const draft of drafts) {
+      html += `
+        <div class="surface p-4 rounded-xl border border-slate-300/70 hover:shadow-md transition-all">
+          <div class="flex items-start justify-between gap-4">
+            <div class="flex-1 cursor-pointer" onclick="continueDraft(${draft.id}, '${draft.group_slug}')">
+              <h4 class="font-bold text-slate-900 text-sm mb-1 hover:text-indigo-700 transition-colors">
+                <i class="fa-solid fa-file-pen text-indigo-600 mr-2"></i>
+                ${escapeHtml(draft.name)}
+              </h4>
+              <p class="text-xs text-slate-600 mb-2">
+                ${draft.desc ? escapeHtml(draft.desc) : '<span class="text-slate-400">توضیح اضافی ندارد</span>'}
+              </p>
+              <div class="text-[10px] text-slate-500 flex items-center gap-2">
+                <i class="fa-solid fa-clock"></i>
+                ${draft.created_at}
+              </div>
+            </div>
+            <button type="button" 
+                    onclick="deleteDraft(${draft.id}, event)"
+                    class="flex-shrink-0 w-9 h-9 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white transition-all font-bold text-sm flex items-center justify-center"
+                    title="حذف">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+    
+    html += '</div>';
+    draftsContainer.innerHTML = html;
+    
+  } catch (err) {
+    draftsContainer.innerHTML = `
+      <div class="text-center py-8">
+        <i class="fa-solid fa-triangle-exclamation text-2xl text-rose-600 mb-3"></i>
+        <p class="text-sm text-slate-600">خطا: ${escapeHtml(err.message)}</p>
+      </div>
+    `;
+  }
+}
+
+// Continue editing a draft
+async function continueDraft(draftId, groupSlug) {
+  try {
+    const res = await fetch(`/archive/api/draft/${draftId}/load`);
+    const data = await res.json();
+    
+    if (!res.ok || !data.ok) {
+      toast("خطا در بارگذاری درفت");
+      return;
+    }
+    
+    const draft = data.draft;
+    
+    // Load data into form
+    if (draft.bom_json && Array.isArray(draft.bom_json)) {
+      bom.splice(0, bom.length);
+      bom.push(...draft.bom_json);
+      renderBom();
+    }
+    
+    if (draft.name) {
+      const nameInput = document.getElementById("productNameInput");
+      if (nameInput) nameInput.value = draft.name;
+    }
+    
+    if (draft.desc) {
+      const descInput = document.getElementById("productDescInput");
+      if (descInput) descInput.value = draft.desc;
+    }
+    
+    if (draft.overhead_percent !== undefined) {
+      const overheadInput = document.getElementById("overheadPercentInput");
+      if (overheadInput) overheadInput.value = draft.overhead_percent;
+    }
+    
+    if (draft.include_galvanize) {
+      ui.galvanize.enabled = draft.include_galvanize;
+      if (galvanizeCheckbox) galvanizeCheckbox.checked = true;
+    }
+    
+    // Close modal and show toast
+    draftsModal.classList.add("modal-hidden");
+    toast("✓ درفت بارگذاری شد - ادامه دهید");
+    
+  } catch (err) {
+    toast("خطا: " + err.message);
+  }
+}
+
+// Delete draft
+async function deleteDraft(draftId, event) {
+  event.stopPropagation();
+  
+  if (!confirm("آیا این درفت حذف شود؟")) return;
+  
+  try {
+    const res = await fetch(`/archive/api/draft/${draftId}/delete`, { method: "POST" });
+    const data = await res.json();
+    
+    if (res.ok && data.ok) {
+      toast("✓ درفت حذف شد");
+      loadDrafts(); // Reload the list
+    } else {
+      toast("خطا در حذف درفت");
+    }
+  } catch (err) {
+    toast("خطا: " + err.message);
+  }
+}
+
+// Helper function to escape HTML
+function escapeHtml(text) {
+  const map = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;'
+  };
+  return text.replace(/[&<>"']/g, m => map[m]);
+}
+
+// Open drafts modal
+const saveDraftBtn = document.getElementById("saveDraftBtn");
+const saveDraftHeaderBtn = document.getElementById("saveDraftHeaderBtn");
+
+if (saveDraftBtn) {
+  saveDraftBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    // Show dropdown menu to choose: Save as new draft OR Load existing draft
+    showDraftMenu();
+  });
+}
+
+if (saveDraftHeaderBtn) {
+  saveDraftHeaderBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    showDraftMenu();
+  });
+}
+
+function showDraftMenu() {
+  // Create a small menu
+  const menu = document.createElement("div");
+  menu.className = "fixed z-[400] right-6 top-[120px] w-64 bg-white border border-slate-300/70 rounded-2xl shadow-2xl overflow-hidden";
+  menu.innerHTML = `
+    <div class="p-3 space-y-1">
+      <button type="button" onclick="saveDraftNew(event)" class="w-full text-right px-4 py-3 rounded-xl hover:bg-slate-100 text-sm font-bold text-slate-800 flex items-center gap-3 transition-all">
+        <i class="fa-solid fa-save text-indigo-600"></i>
+        <span>ذخیره به عنوان درفت جدید</span>
+      </button>
+      <button type="button" onclick="openDraftsModal(event)" class="w-full text-right px-4 py-3 rounded-xl hover:bg-slate-100 text-sm font-bold text-slate-800 flex items-center gap-3 transition-all">
+        <i class="fa-solid fa-folder-open text-amber-600"></i>
+        <span>ادامه یک درفت</span>
+      </button>
+    </div>
+  `;
+  document.body.appendChild(menu);
+  
+  // Close menu on escape or click outside
+  const closeMenu = () => menu.remove();
+  document.addEventListener("click", () => setTimeout(closeMenu, 100), { once: true });
+  setTimeout(() => document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeMenu();
+  }, { once: true }), 0);
+}
+
+function saveDraftNew(event) {
+  event.preventDefault();
+  event.stopPropagation();
+  
+  const name = (productNameInput?.value || "").trim() || "درفت بدون نام";
+  const desc = (productDescInput?.value || "").trim();
+  
+  const t = computeTotals();
+  
+  const groupSlugInput = document.getElementById("groupSlugInput");
+  const subcatSlugInput = document.getElementById("subcategorySlugInput");
+  
+  const payload = {
+    draft_name: name,
+    draft_desc: desc,
+    bom_json: JSON.parse(bomJsonInput?.value || "[]"),
+    overhead_percent: t.overheadPct || 0,
+    include_galvanize: ui.galvanize.enabled ? 1 : 0,
+    group_slug: groupSlugInput?.value || "",
+    subcategory_slug: subcatSlugInput?.value || "",
+  };
+  
+  fetch("/archive/api/draft", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.ok) {
+      toast("✓ درفت جدید ذخیره شد");
+    } else {
+      toast("✗ خطا: " + (data.error || "نامشخص"));
+    }
+  })
+  .catch(err => toast("✗ خطا ارتباط: " + err.message));
+}
+
+function openDraftsModal(event) {
+  event.preventDefault();
+  event.stopPropagation();
+  draftsModal.classList.remove("modal-hidden");
+  loadDrafts();
+}
+</script>
+
+{% endblock %}

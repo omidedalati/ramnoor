@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+
+{% block title %}ارشیو - {{ group_slug }} / {{ subcategory_slug }}{% endblock %}
+
+{% block content %}
+<style>
+  .archive-image-btn{
+    aspect-ratio: 9 / 16;
+    width: 100%;
+    min-height: 160px;
+  }
+  .archive-image-fit{ object-fit: contain; }
+  .archive-preview-modal{
+    position: fixed;
+    inset: 0;
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(0,0,0,0.75);
+  }
+  .archive-preview-modal.hidden{ display:none !important; }
+  .archive-preview-card{
+    background: #fff;
+    border-radius: 18px;
+    max-width: min(94vw, 820px);
+    max-height: 90vh;
+    overflow: hidden;
+    box-shadow: 0 50px 140px -50px rgba(0,0,0,0.8);
+    width: 100%;
+  }
+  .archive-preview-head{
+    padding: 10px 14px;
+    background: rgba(226,232,240,.92);
+    border-bottom: 1px solid rgba(15,23,42,.12);
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+  }
+  .archive-preview-body{
+    padding: 12px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .archive-preview-img{
+    width:auto; height:auto;
+    max-width: 100%;
+    max-height: calc(90vh - 92px);
+    object-fit: contain;
+  }
+  .archive-preview-nav{
+    position: absolute;
+    inset: 0;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    pointer-events:none;
+  }
+  .archive-preview-nav button{
+    pointer-events:auto;
+    width: 40px; height: 40px;
+    border-radius: 12px;
+    background: rgba(15,23,42,0.6);
+    color:#fff;
+    display:flex; align-items:center; justify-content:center;
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+  .archive-preview-counter{
+    font-size: 11px;
+    color: rgba(30,41,59,.7);
+    font-weight: 700;
+  }
+  @media (max-width: 640px){
+    .archive-preview-card{
+      max-width: 96vw;
+      max-height: 92vh;
+    }
+    .archive-preview-img{
+      max-height: calc(92vh - 96px);
+    }
+    .archive-preview-nav button{
+      width: 36px; height: 36px;
+    }
+  }
+</style>
+<div class="max-w-[1920px] mx-auto mt-6 px-4 sm:px-6 lg:px-8 pb-24">
+  <!-- Header -->
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 border-b border-slate-300/60 pb-6">
+    <div class="flex items-center gap-5">
+      <a href="{{ url_for('archive.archive_group', group_slug=group_slug) }}"
+         class="w-12 h-12 rounded-2xl bg-white/90 border border-slate-300/70 flex items-center justify-center text-slate-600 hover:text-indigo-700 hover:border-indigo-200 hover:shadow-md transition-all">
+        <i class="fa-solid fa-arrow-right"></i>
+      </a>
+      <div>
+        <h1 class="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
+          <span class="text-indigo-800">{{ group_slug }}</span> / {{ subcategory_slug }}
+        </h1>
+        <p class="text-sm text-slate-600 font-medium mt-1">
+          محصولات این زیرمجموعه
+        </p>
+      </div>
+    </div>
+
+    <div class="w-full md:w-auto mt-4 md:mt-0">
+      <form method="GET" class="flex items-center gap-2">
+        <input type="text" name="q" value="{{ q }}" placeholder="جستجو در نام یا کد..." class="input-soft rounded-xl px-4 py-2 text-sm w-64">
+        <button class="btn-primary px-4 py-2 rounded-xl text-sm font-bold" type="submit">جستجو</button>
+      </form>
+    </div>
+  </div>
+
+  {% if items %}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+      {% for item in items %}
+        <div class="surface p-4 rounded-2xl border border-slate-300/70 hover:shadow-lg transition-all cursor-pointer group flex flex-col">
+          <!-- Image -->
+          {% if item.primary_image_base64 %}
+            <button type="button"
+                    class="w-full rounded-xl overflow-hidden mb-3 bg-slate-100 archive-image-btn"
+                    data-archive-id="{{ item.id }}"
+                    data-primary-src="data:{{ item.primary_image_mime }};base64,{{ item.primary_image_base64 }}">
+              <img src="data:{{ item.primary_image_mime }};base64,{{ item.primary_image_base64 }}"
+                   alt="{{ item.product_name }}"
+                   class="w-full h-full archive-image-fit block group-hover:scale-105 transition-transform">
+            </button>
+          {% else %}
+            <button type="button"
+                    class="w-full rounded-xl flex items-center justify-center mb-3 bg-slate-100 archive-image-btn"
+                    data-archive-id="{{ item.id }}"
+                    data-primary-src="">
+              <i class="fa-solid fa-image text-4xl text-slate-400"></i>
+            </button>
+          {% endif %}
+
+          <!-- Info -->
+          <div class="space-y-2 flex-1">
+            <h3 class="text-sm font-black text-slate-900 truncate">{{ item.product_name or '—' }}</h3>
+            
+            {% if item.product_desc %}
+              <p class="text-xs text-slate-600 line-clamp-2">{{ item.product_desc }}</p>
+            {% endif %}
+
+            <!-- Code & Price -->
+            <div class="flex items-center justify-between pt-2 border-t border-slate-200/70">
+              <span class="text-[10px] font-mono text-slate-600">{{ item.product_code }}</span>
+              <span class="text-sm font-black font-mono text-indigo-800">
+                {{ "{:,}".format(item.final_price | int) }}
+              </span>
+            </div>
+
+            <!-- Created date -->
+            <div class="text-[10px] text-slate-500 pt-1">
+              {{ item.created_at | to_jalali if item.created_at else '—' }}
+            </div>
+          </div>
+
+          <!-- Action buttons -->
+          <div class="grid grid-cols-3 gap-2 pt-3 border-t border-slate-200/70 mt-3">
+            <!-- Customize button -->
+            <button type="button" onclick="location.href='{{ url_for('archive.customize_product', archive_id=item.id) }}'"
+                    class="text-xs font-bold text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 py-2 rounded-lg transition-all flex items-center justify-center gap-1"
+                    title="تغییر و ذخیره">
+              <i class="fa-solid fa-wand-magic-sparkles text-[10px]"></i>
+              <span class="hidden sm:inline">سفارشی</span>
+            </button>
+
+            <!-- Download button -->
+            <button type="button" onclick="downloadBOM({{ item.id }})"
+                    class="text-xs font-bold text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 py-2 rounded-lg transition-all flex items-center justify-center gap-1"
+                    title="دانلود Excel">
+              <i class="fa-solid fa-file-excel text-[10px]"></i>
+              <span class="hidden sm:inline">دانلود</span>
+            </button>
+
+            <!-- Delete button -->
+            <button type="button" onclick="deleteArchiveItem({{ item.id }}, this)"
+                    class="text-xs font-bold text-rose-600 hover:text-rose-700 hover:bg-rose-50 py-2 rounded-lg transition-all flex items-center justify-center gap-1"
+                    title="حذف">
+              <i class="fa-solid fa-trash-can text-[10px]"></i>
+              <span class="hidden sm:inline">حذف</span>
+            </button>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="surface p-12 rounded-2xl text-center">
+      <i class="fa-solid fa-folder-open text-6xl text-slate-300 mb-4"></i>
+      <p class="text-lg font-bold text-slate-600 mb-2">هیچ محصولی ارشیو نشده است</p>
+      <p class="text-sm text-slate-500">محصولات ثبت‌شده در اینجا ظاهر خواهند شد</p>
+    </div>
+  {% endif %}
+</div>
+
+<style>
+  .surface {
+    background: linear-gradient(180deg, rgba(241,245,249,.96), rgba(226,232,240,.96));
+    border: 1px solid rgba(15,23,42,.16);
+    box-shadow: 0 18px 55px -42px rgba(2, 6, 23, 0.60), 0 2px 0 rgba(255,255,255,0.35) inset;
+  }
+</style>
+
+<script>
+  function downloadBOM(archiveId) {
+    fetch(`/archive/api/bom/${archiveId}`)
+      .then(r => r.json())
+      .then(data => {
+        if (!data.ok) {
+          alert('خطا در دانلود');
+          return;
+        }
+        // Convert BOM to Excel-like format
+        const workbook = XLSX.utils.book_new();
+        const worksheet = XLSX.utils.json_to_sheet(data.bom || []);
+        XLSX.utils.book_append_sheet(workbook, worksheet, "BOM");
+        XLSX.writeFile(workbook, `BOM_${archiveId}.xlsx`);
+      })
+      .catch(e => alert('خطا: ' + e.message));
+  }
+
+  function deleteArchiveItem(archiveId, btn) {
+    if (!confirm('حذف این محصول؟')) return;
+    fetch(`/archive/item/${archiveId}/delete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    })
+    .then(r => r.json())
+    .then(data => {
+      if (data.ok) {
+        btn.closest('.surface').remove();
+      } else {
+        alert('خطا در حذف');
+      }
+    });
+  }
+
+  // Image preview modal logic
+  (function(){
+    let modal = null;
+    let imgEl = null;
+    let btnClose = null;
+    let btnPrev = null;
+    let btnNext = null;
+    let counter = null;
+    let refsReady = false;
+
+    let gallery = [];
+    let idx = 0;
+
+    function ensureRefs(){
+      if (refsReady) return true;
+      modal = document.getElementById('archivePreviewModal');
+      imgEl = document.getElementById('archivePreviewImg');
+      btnClose = document.getElementById('archivePreviewClose');
+      btnPrev = document.getElementById('archivePreviewPrev');
+      btnNext = document.getElementById('archivePreviewNext');
+      counter = document.getElementById('archivePreviewCounter');
+      if (!modal) return false;
+
+      if (btnClose) btnClose.addEventListener('click', closeModal);
+      modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+      if (btnNext) btnNext.addEventListener('click', next);
+      if (btnPrev) btnPrev.addEventListener('click', prev);
+      refsReady = true;
+      return true;
+    }
+
+    function openModal() {
+      if (!ensureRefs()) return;
+      modal.classList.remove('hidden');
+      render();
+    }
+    function closeModal() {
+      if (!ensureRefs()) return;
+      modal.classList.add('hidden');
+    }
+    function render(){
+      if (!ensureRefs()) return;
+      if (!gallery.length) return;
+      const item = gallery[idx];
+      imgEl.src = item;
+      if (counter) counter.textContent = `${idx+1} / ${gallery.length}`;
+    }
+    function next(){ if (!gallery.length) return; idx = (idx + 1) % gallery.length; render(); }
+    function prev(){ if (!gallery.length) return; idx = (idx - 1 + gallery.length) % gallery.length; render(); }
+
+    document.addEventListener('keydown', (e) => {
+      if (!ensureRefs()) return;
+      if (!modal || modal.classList.contains('hidden')) return;
+      if (e.key === 'Escape') closeModal();
+      if (e.key === 'ArrowRight') prev();
+      if (e.key === 'ArrowLeft') next();
+    });
+
+    async function loadGallery(archiveId, primarySrc){
+      try{
+        const res = await fetch(`/user/api/custom_product/attachments?archive_id=${encodeURIComponent(archiveId)}`);
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.attachments) && data.attachments.length){
+          return data.attachments.map(a => `data:${a.content_type || 'image/jpeg'};base64,${a.data_b64}`);
+        }
+      }catch{}
+      return primarySrc ? [primarySrc] : [];
+    }
+
+    document.querySelectorAll('.archive-image-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const archiveId = btn.getAttribute('data-archive-id');
+        const primarySrc = btn.getAttribute('data-primary-src') || '';
+        const imgTag = btn.querySelector('img');
+        const fallbackSrc = primarySrc || (imgTag ? imgTag.src : '');
+        gallery = await loadGallery(archiveId, fallbackSrc);
+        idx = 0;
+        if (gallery.length) openModal();
+      });
+    });
+  })();
+</script>
+
+<!-- Image Preview Modal -->
+<div id="archivePreviewModal" class="archive-preview-modal hidden">
+  <div class="archive-preview-card">
+    <div class="archive-preview-head">
+      <div class="text-[12px] font-bold text-slate-700">نمایش تصویر</div>
+      <div class="flex items-center gap-3">
+        <span id="archivePreviewCounter" class="archive-preview-counter"></span>
+        <button type="button" id="archivePreviewClose" class="text-slate-600 text-lg">✕</button>
+      </div>
+    </div>
+    <div class="archive-preview-body relative">
+      <img id="archivePreviewImg" src="" alt="" class="archive-preview-img">
+      <div class="archive-preview-nav">
+        <button type="button" id="archivePreviewPrev">‹</button>
+        <button type="button" id="archivePreviewNext">›</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Load XLSX library for Excel export -->
+<script src="{{ url_for('static', filename='js/xlsx.min.js') }}"></script>
+
+{% endblock %}

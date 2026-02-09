@@ -1,0 +1,599 @@
+{% extends "base.html" %}
+{% block title %}قیمت‌گذاری مشتری{% endblock %}
+
+{% block content %}
+<style>
+  /* --- Visual system (هماهنگ با تم قبلی: شیشه‌ای + گرادیان ایندگو/ویولت + مرز نرم) --- */
+  .glass {
+    background: rgba(255,255,255,.78);
+    border: 1px solid rgba(15,23,42,.12);
+    border-radius: 20px;
+    box-shadow: 0 1px 0 rgba(15,23,42,.04);
+    backdrop-filter: blur(10px);
+  }
+  .soft-border { border: 1px solid rgba(15,23,42,.12); }
+  .muted { color: rgba(15,23,42,.62); }
+  .muted2 { color: rgba(15,23,42,.52); }
+
+  .input-soft{
+    width: 100%;
+    background: rgba(248,250,252,.96);
+    border: 1px solid rgba(15,23,42,.14);
+    border-radius: 14px;
+    padding: .65rem .85rem;
+    font-size: 13px;
+    outline: none;
+    transition: box-shadow .15s ease, border-color .15s ease, transform .15s ease;
+  }
+  .input-soft:focus{
+    border-color: rgba(79,70,229,.55);
+    box-shadow: 0 0 0 4px rgba(79,70,229,.10);
+  }
+
+  .chip{
+    display:inline-flex; align-items:center; gap:.45rem;
+    padding:.35rem .6rem;
+    border-radius: 999px;
+    background: rgba(255,255,255,.7);
+    border: 1px solid rgba(15,23,42,.10);
+    font-size: 11px;
+    font-weight: 800;
+    color: rgba(15,23,42,.70);
+  }
+
+  .stepbar {
+    background: rgba(255,255,255,.72);
+    border: 1px solid rgba(15,23,42,.10);
+    border-radius: 18px;
+    padding: .35rem;
+    display: inline-flex;
+    gap: .35rem;
+  }
+  .step-btn{
+    border-radius: 14px;
+    padding: .55rem .85rem;
+    font-size: 12px;
+    font-weight: 900;
+    border: 1px solid transparent;
+    color: rgba(15,23,42,.72);
+    background: transparent;
+    transition: background .15s ease, transform .15s ease, color .15s ease, box-shadow .15s ease;
+  }
+  .step-btn:hover{ background: rgba(15,23,42,.04); }
+  .step-btn.is-active{
+    color: #fff;
+    background: linear-gradient(90deg, rgba(79,70,229,1), rgba(124,58,237,1));
+    box-shadow: 0 10px 22px rgba(79,70,229,.16);
+  }
+  .step-btn:active{ transform: translateY(1px); }
+
+  .table-wrap{
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid rgba(15,23,42,.10);
+    background: rgba(255,255,255,.82);
+  }
+  table.pricing {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  table.pricing thead th{
+    font-size: 10px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: rgba(15,23,42,.58);
+    background: rgba(15,23,42,.03);
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(15,23,42,.08);
+  }
+  table.pricing tbody td{
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(15,23,42,.06);
+    vertical-align: middle;
+    font-size: 13px;
+    color: rgba(15,23,42,.85);
+  }
+  table.pricing tbody tr:hover{
+    background: rgba(79,70,229,.03);
+  }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+
+  .btn-primary{
+    display:inline-flex; align-items:center; justify-content:center;
+    border-radius: 16px;
+    padding: .9rem 1rem;
+    font-weight: 900;
+    color: #fff;
+    background: linear-gradient(90deg, rgba(79,70,229,1), rgba(124,58,237,1));
+    box-shadow: 0 14px 26px rgba(79,70,229,.18);
+    border: 1px solid rgba(79,70,229,.25);
+    transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+  }
+  .btn-primary:hover{ filter: brightness(1.03); box-shadow: 0 18px 34px rgba(79,70,229,.22); }
+  .btn-primary:active{ transform: translateY(1px); }
+
+  .card{
+    border-radius: 20px;
+    border: 1px solid rgba(15,23,42,.10);
+    background: rgba(255,255,255,.78);
+    box-shadow: 0 1px 0 rgba(15,23,42,.04);
+  }
+
+  .metric{
+    border-radius: 18px;
+    border: 1px solid rgba(15,23,42,.10);
+    background: rgba(255,255,255,.75);
+    padding: 14px;
+  }
+  .metric-label{ font-size: 11px; font-weight: 900; color: rgba(15,23,42,.55); }
+  .metric-value{ font-size: 22px; font-weight: 1000; color: rgba(15,23,42,.92); }
+  .metric-strong{
+    border-color: rgba(79,70,229,.18);
+    background: linear-gradient(180deg, rgba(79,70,229,.08), rgba(124,58,237,.05));
+  }
+
+  .note-warn{
+    border-radius: 20px;
+    border: 1px solid rgba(245,158,11,.28);
+    background: rgba(245,158,11,.08);
+    padding: 14px;
+  }
+  .note-warn .metric-label{ color: rgba(146,64,14,.85); }
+  .note-warn .metric-value{ color: rgba(146,64,14,.92); }
+
+  .bg-blobs:before{
+    content:"";
+    position:absolute;
+    inset:-120px -120px auto auto;
+    width: 360px; height: 360px;
+    background: rgba(79,70,229,.10);
+    filter: blur(55px);
+    border-radius: 999px;
+    pointer-events:none;
+  }
+  .bg-blobs:after{
+    content:"";
+    position:absolute;
+    inset:auto auto -140px -140px;
+    width: 420px; height: 420px;
+    background: rgba(124,58,237,.10);
+    filter: blur(60px);
+    border-radius: 999px;
+    pointer-events:none;
+  }
+
+  /* Compact on small screens */
+  @media (max-width: 640px){
+    .metric-value{ font-size: 20px; }
+    .step-btn{ padding:.55rem .75rem; }
+  }
+
+  .customer-suggest{
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 6px);
+    background: rgba(255,255,255,.96);
+    border: 1px solid rgba(15,23,42,.14);
+    border-radius: 14px;
+    box-shadow: 0 12px 28px rgba(15,23,42,.12);
+    max-height: 220px;
+    overflow-y: auto;
+    z-index: 50;
+  }
+  .customer-suggest-item{
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: rgba(15,23,42,.88);
+    font-size: 13px;
+    font-weight: 800;
+    text-align: right;
+    padding: .6rem .8rem;
+    cursor: pointer;
+  }
+  .customer-suggest-item:hover,
+  .customer-suggest-item.is-active{
+    background: rgba(79,70,229,.08);
+    color: rgba(55,48,163,1);
+  }
+</style>
+
+<div class="relative bg-blobs max-w-6xl mx-auto px-4 py-8">
+
+  <!-- Header (بدون دکمه بازگشت طبق درخواست) -->
+  <div class="flex items-start justify-between gap-4 mb-6">
+    <div class="min-w-0">
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="text-2xl font-black text-slate-900">قیمت‌گذاری مشتری</div>
+        <span class="chip mono">{{ archive.product_code }}</span>
+        <span class="chip">{{ archive.group_slug }}</span>
+      </div>
+      <div class="mt-3 card p-4">
+        <div class="text-sm font-black text-slate-900">{{ archive.product_name }}</div>
+        <div class="text-xs muted mt-1">{{ archive.product_desc }}</div>
+      </div>
+    </div>
+  </div>
+
+  <form method="post" action="{{ url_for('supervisor.supervisor_pricing.pricing_finalize', archive_id=archive.id) }}">
+    <input type="hidden" name="margin_json" id="marginJsonInput" value="{}">
+    <input type="hidden" name="margin_mode" id="marginModeInput" value="percent">
+    <input type="hidden" name="market_diff" id="marketDiffHidden" value="">
+    <input type="hidden" name="dollar_rate" id="dollarRateHidden" value="">
+
+    <!-- Steps -->
+    <div class="flex items-center justify-between gap-4 flex-wrap">
+      <div class="stepbar" role="tablist" aria-label="pricing steps">
+        <button type="button" class="step-btn is-active" data-step="1" role="tab" aria-selected="true">۱) حاشیه سود</button>
+        <button type="button" class="step-btn" data-step="2" role="tab" aria-selected="false">۲) رفع تعهد</button>
+        <button type="button" class="step-btn" data-step="3" role="tab" aria-selected="false">۳) فاکتور مشتری</button>
+      </div>
+
+      <!-- subtle hint: auto save fields -->
+      <div class="chip">
+        <span class="w-1.5 h-1.5 rounded-full" style="background: rgba(16,185,129,.9)"></span>
+        <span>محاسبه خودکار</span>
+      </div>
+    </div>
+
+    <!-- Step 1 -->
+    <div class="step-panel mt-4" data-step="1">
+      <div class="table-wrap mt-3">
+        <table class="pricing text-right">
+          <thead>
+            <tr>
+              <th class="text-right">نام آیتم</th>
+              <th class="text-left">قیمت پایه</th>
+              <th class="text-left">حاشیه سود (%)</th>
+              <th class="text-left">قیمت نهایی</th>
+            </tr>
+          </thead>
+          <tbody id="marginTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="step-panel mt-4 hidden" data-step="2">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="metric">
+          <div class="metric-label">وزن کل</div>
+          <div class="metric-value mono" id="totalWeight">0</div>
+        </div>
+
+        <div class="metric">
+          <label class="metric-label" for="marketDiffInput">اختلاف بازار و تالار</label>
+          <div class="mt-2">
+            <input id="marketDiffInput" type="text" inputmode="decimal" class="input-soft" placeholder="مثلاً 1.2" value="{{ market_diff }}">
+          </div>
+        </div>
+
+        <div class="metric">
+          <label class="metric-label" for="dollarRateInput">قیمت دلار روز</label>
+          <div class="mt-2">
+            <input id="dollarRateInput" type="text" inputmode="decimal" class="input-soft" placeholder="مثلاً 500000" value="{{ dollar_rate }}">
+          </div>
+        </div>
+      </div>
+
+      <div class="note-warn mt-4">
+        <div class="metric-label">هزینه رفع تعهد</div>
+        <div class="metric-value mono" id="obligationMarkup">0</div>
+      </div>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="step-panel mt-4 hidden" data-step="3">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="metric">
+          <div class="metric-label">جمع آیتم‌ها (با سود)</div>
+          <div class="metric-value mono" id="itemsTotal">0</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">رفع تعهد</div>
+          <div class="metric-value mono" id="obligationPreview">0</div>
+        </div>
+        <div class="metric metric-strong">
+          <div class="metric-label">جمع نهایی فاکتور</div>
+          <div class="text-3xl font-black mono" style="color: rgba(16,185,129,.95)" id="invoiceTotal">0</div>
+        </div>
+      </div>
+
+      <div class="card p-4 mt-4">
+        <label class="text-xs font-black muted2" for="customerNameInput">نام مشتری</label>
+        <div id="customerNameWrap" class="relative mt-2">
+          <input id="customerNameInput" name="customer_name" type="text" class="input-soft" placeholder="نام مشتری را وارد کنید" autocomplete="off">
+          <div id="customerNameSuggest" class="customer-suggest hidden" role="listbox"></div>
+        </div>
+
+        <div class="mt-4 flex items-center justify-end">
+          <button type="submit" class="btn-primary w-full sm:w-auto">تأیید و ذخیره</button>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+
+<script>
+(function(){
+  const baseTotal = Number({{ base_total|tojson }} || 0);
+  const weightTotal = Number({{ weight_total|tojson }} || 0);
+  const extraItems = {{ extra_items|tojson }};
+  const marginJson = {{ margin_json|tojson }};
+  const customerNames = {{ (customer_names or [])|tojson }};
+
+  const marginTbody = document.getElementById('marginTbody');
+  const totalWeight = document.getElementById('totalWeight');
+  const obligationMarkup = document.getElementById('obligationMarkup');
+  const itemsTotal = document.getElementById('itemsTotal');
+  const obligationPreview = document.getElementById('obligationPreview');
+  const invoiceTotal = document.getElementById('invoiceTotal');
+  const marketDiffInput = document.getElementById('marketDiffInput');
+  const dollarRateInput = document.getElementById('dollarRateInput');
+  const marginJsonInput = document.getElementById('marginJsonInput');
+  const marginModeInput = document.getElementById('marginModeInput');
+  const marketDiffHidden = document.getElementById('marketDiffHidden');
+  const dollarRateHidden = document.getElementById('dollarRateHidden');
+  const customerNameInput = document.getElementById('customerNameInput');
+  const customerNameWrap = document.getElementById('customerNameWrap');
+  const customerNameSuggest = document.getElementById('customerNameSuggest');
+
+  const stepBtns = document.querySelectorAll('.step-btn');
+  const panels = document.querySelectorAll('.step-panel');
+
+  function setStep(step){
+    panels.forEach(p => p.classList.toggle('hidden', p.getAttribute('data-step') !== String(step)));
+    stepBtns.forEach(b => {
+      const active = b.getAttribute('data-step') === String(step);
+      b.classList.toggle('is-active', active);
+      b.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+  }
+  stepBtns.forEach(btn => btn.addEventListener('click', () => setStep(btn.getAttribute('data-step'))));
+  setStep(1);
+
+  const DIGIT_MAP = {
+    "۰":"0","۱":"1","۲":"2","۳":"3","۴":"4","۵":"5","۶":"6","۷":"7","۸":"8","۹":"9",
+    "٠":"0","١":"1","٢":"2","٣":"3","٤":"4","٥":"5","٦":"6","٧":"7","٨":"8","٩":"9",
+  };
+
+  function toLatinDigits(str) {
+    return String(str || "").replace(/[۰-۹٠-٩]/g, (d) => DIGIT_MAP[d] || d);
+  }
+
+  function normalizeSearchText(raw) {
+    return toLatinDigits(String(raw || "")).trim().toLowerCase();
+  }
+
+  function sanitizeNumericString(raw, { allowDecimal = true, allowNegative = true } = {}) {
+    let s = toLatinDigits(raw).replace(/,/g, "").trim();
+    if (!s) return "";
+    let out = "";
+    let hasDot = false;
+    let hasSign = false;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (ch >= "0" && ch <= "9") { out += ch; continue; }
+      if (allowDecimal && ch === "." && !hasDot) { out += "."; hasDot = true; continue; }
+      if (allowNegative && ch === "-" && !hasSign && out.length === 0) { out += "-"; hasSign = true; }
+    }
+    return out;
+  }
+
+  function num(x){
+    if (typeof x === "number") return Number.isFinite(x) ? x : 0;
+    const cleaned = sanitizeNumericString(x, { allowDecimal: true, allowNegative: true });
+    const n = Number(cleaned);
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  function fmt(n){
+    const r = Math.round(n);
+    return r.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  function pctToMultiplier(percent){
+    const p = Math.max(num(percent), 0);
+    return 1 + (p / 100);
+  }
+
+  const savedModeRaw = String((marginJson && marginJson.__mode) || "").trim().toLowerCase();
+  const savedMode = (savedModeRaw === "percent" || savedModeRaw === "coefficient") ? savedModeRaw : "legacy";
+  const uniqueCustomerNames = Array.from(new Set(
+    (Array.isArray(customerNames) ? customerNames : [])
+      .map(x => String(x || "").trim())
+      .filter(Boolean)
+  ));
+  let activeSuggestIndex = -1;
+  let currentSuggestItems = [];
+
+  function renderMargins(){
+    marginTbody.innerHTML = '';
+
+    const rows = [];
+    rows.push({ key: 'base_product', title: 'محصول پایه', base_total: baseTotal });
+    extraItems.forEach(it => rows.push({ key: `additional:${it.line_key}`, title: it.title, base_total: it.base_total }));
+
+    rows.forEach(r => {
+      const rawVal = marginJson[r.key];
+      const percent = (savedMode === "percent")
+        ? num(rawVal ?? 0)
+        : ((num(rawVal ?? 1.0) - 1) * 100);
+      const multiplier = pctToMultiplier(percent);
+      const tr = document.createElement('tr');
+
+      tr.innerHTML = `
+        <td class="text-right">
+          <div class="font-black text-slate-900">${r.title}</div>
+        </td>
+        <td class="text-left mono">${fmt(r.base_total)}</td>
+        <td class="text-left">
+          <div style="max-width:120px">
+            <input data-key="${r.key}" type="text" inputmode="decimal" class="input-soft" value="${percent}">
+          </div>
+        </td>
+        <td class="text-left mono font-black" data-out="${r.key}">${fmt(r.base_total * multiplier)}</td>
+      `;
+      marginTbody.appendChild(tr);
+    });
+  }
+
+  function calcTotals(){
+    const marginInputs = marginTbody.querySelectorAll('input[data-key]');
+    const m = {};
+
+    marginInputs.forEach(inp => {
+      const key = inp.getAttribute('data-key');
+      const p = Math.max(num(inp.value || 0), 0);
+      m[key] = p;
+      const multiplier = pctToMultiplier(p);
+
+      let base = 0;
+      if (key === 'base_product') base = baseTotal;
+      else base = (extraItems.find(x => `additional:${x.line_key}` === key)?.base_total || 0);
+
+      const out = marginTbody.querySelector(`[data-out="${CSS.escape(key)}"]`) || marginTbody.querySelector(`[data-out="${key}"]`);
+      if (out) out.textContent = fmt(multiplier * base);
+    });
+
+    const pricedBase = baseTotal * pctToMultiplier(m['base_product'] || 0);
+    let pricedExtras = 0;
+    extraItems.forEach(it => {
+      const key = `additional:${it.line_key}`;
+      pricedExtras += it.base_total * pctToMultiplier(m[key] || 0);
+    });
+
+    const md = num(marketDiffInput ? marketDiffInput.value : 0);
+    const drRaw = num(dollarRateInput ? dollarRateInput.value : 0);
+    const dr = Math.max(drRaw, 0.0001);
+
+    // فرمول شما حفظ شد
+    const obligation = (weightTotal * 0.83 * 1.1 * md) / dr;
+    const invoice = pricedBase + pricedExtras + obligation;
+
+    if (totalWeight) totalWeight.textContent = fmt(weightTotal);
+    if (obligationMarkup) obligationMarkup.textContent = fmt(obligation);
+    if (itemsTotal) itemsTotal.textContent = fmt(pricedBase + pricedExtras);
+    if (obligationPreview) obligationPreview.textContent = fmt(obligation);
+    if (invoiceTotal) invoiceTotal.textContent = fmt(invoice);
+
+    marginJsonInput.value = JSON.stringify({ __mode: "percent", ...m });
+    if (marginModeInput) marginModeInput.value = "percent";
+    if (marketDiffHidden) marketDiffHidden.value = md;
+    if (dollarRateHidden) dollarRateHidden.value = dr;
+  }
+
+  function closeCustomerSuggest() {
+    if (!customerNameSuggest) return;
+    customerNameSuggest.classList.add('hidden');
+    customerNameSuggest.innerHTML = '';
+    activeSuggestIndex = -1;
+    currentSuggestItems = [];
+  }
+
+  function setActiveSuggestIndex(next) {
+    if (!currentSuggestItems.length || !customerNameSuggest) {
+      activeSuggestIndex = -1;
+      return;
+    }
+    if (next < 0) next = currentSuggestItems.length - 1;
+    if (next >= currentSuggestItems.length) next = 0;
+    activeSuggestIndex = next;
+    const items = customerNameSuggest.querySelectorAll('.customer-suggest-item');
+    items.forEach((el, idx) => {
+      el.classList.toggle('is-active', idx === activeSuggestIndex);
+      if (idx === activeSuggestIndex) {
+        el.scrollIntoView({ block: 'nearest' });
+      }
+    });
+  }
+
+  function selectCustomerName(name) {
+    if (customerNameInput) customerNameInput.value = String(name || '');
+    closeCustomerSuggest();
+  }
+
+  function renderCustomerSuggest(queryRaw) {
+    if (!customerNameSuggest) return;
+
+    const query = normalizeSearchText(queryRaw);
+    let matches = uniqueCustomerNames;
+    if (query) {
+      matches = uniqueCustomerNames.filter(name => normalizeSearchText(name).includes(query));
+    }
+    matches = matches.slice(0, 12);
+
+    currentSuggestItems = matches;
+    activeSuggestIndex = -1;
+    customerNameSuggest.innerHTML = '';
+
+    if (!matches.length) {
+      customerNameSuggest.classList.add('hidden');
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    matches.forEach((name) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'customer-suggest-item';
+      btn.setAttribute('role', 'option');
+      btn.textContent = name;
+      btn.addEventListener('mousedown', (ev) => {
+        ev.preventDefault();
+        selectCustomerName(name);
+      });
+      frag.appendChild(btn);
+    });
+
+    customerNameSuggest.appendChild(frag);
+    customerNameSuggest.classList.remove('hidden');
+  }
+
+  renderMargins();
+  calcTotals();
+
+  if (marginTbody) marginTbody.addEventListener('input', calcTotals);
+  if (marketDiffInput) marketDiffInput.addEventListener('input', calcTotals);
+  if (dollarRateInput) dollarRateInput.addEventListener('input', calcTotals);
+
+  if (customerNameInput) {
+    customerNameInput.addEventListener('focus', () => {
+      renderCustomerSuggest(customerNameInput.value);
+    });
+    customerNameInput.addEventListener('input', () => {
+      renderCustomerSuggest(customerNameInput.value);
+    });
+    customerNameInput.addEventListener('keydown', (ev) => {
+      if (customerNameSuggest && !customerNameSuggest.classList.contains('hidden')) {
+        if (ev.key === 'ArrowDown') {
+          ev.preventDefault();
+          setActiveSuggestIndex(activeSuggestIndex + 1);
+          return;
+        }
+        if (ev.key === 'ArrowUp') {
+          ev.preventDefault();
+          setActiveSuggestIndex(activeSuggestIndex - 1);
+          return;
+        }
+        if (ev.key === 'Enter' && activeSuggestIndex >= 0) {
+          ev.preventDefault();
+          selectCustomerName(currentSuggestItems[activeSuggestIndex] || '');
+          return;
+        }
+        if (ev.key === 'Escape') {
+          closeCustomerSuggest();
+        }
+      }
+    });
+  }
+
+  document.addEventListener('mousedown', (ev) => {
+    if (!customerNameWrap || !customerNameWrap.contains(ev.target)) {
+      closeCustomerSuggest();
+    }
+  });
+})();
+</script>
+{% endblock %}

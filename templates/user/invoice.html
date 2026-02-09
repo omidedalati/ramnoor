@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+{% set _name = product_name|default("محصول نامشخص") %}
+{% set _img  = product_image|default(url_for('static', filename='img/placeholder-400x300.jpg')) %}
+{% set _subtotal = subtotal|default(0)|float %}
+{% set _ov_p = overhead_percent|default(0)|float %}
+{% set _ov_amt = overhead_amount|default(0)|float %}
+{% set _gal = subtotal_gal|default(0)|float %}
+{% set _total = total|default(0)|float %}
+{% set _date = date|default("") %}
+{% set _include_gal = include_gal|default(false) %}
+
+<div class="max-w-4xl mx-auto mt-10 px-4">
+    <div class="glass-card !p-8" id="confirmation-container">
+
+        <div class="flex flex-col md:flex-row justify-between items-center border-b border-slate-700 pb-6 mb-8">
+            <div class="text-center md:text-right">
+                <h2 class="text-3xl font-extrabold text-yellow-300 mb-1">
+                    <i class="fa-solid fa-circle-check ml-2"></i> تأیید قیمت نهایی محصول
+                </h2>
+                <p class="text-slate-400 text-sm">محاسبه در تاریخ: {{ _date }}</p>
+            </div>
+
+            <div class="mt-4 md:mt-0 flex flex-col items-center">
+                <img src="{{ _img }}" alt="{{ _name }}"
+                    class="rounded-xl shadow-lg border border-slate-700 max-h-36 w-auto object-contain p-2 bg-slate-800/50 transition-transform duration-300 hover:scale-[1.05]">
+                <p class="mt-3 text-white font-bold text-lg">{{ _name }}</p>
+            </div>
+        </div>
+
+        <div class="bg-indigo-900/40 rounded-xl shadow-xl p-6 space-y-4 text-white border border-indigo-700/70">
+
+            <h3 class="text-xl font-bold mb-3 text-indigo-300 border-b border-indigo-700 pb-2">خلاصه محاسبات:</h3>
+
+            <div class="flex justify-between pb-2">
+                <span class="text-indigo-300 font-medium"><i class="fa-solid fa-list-check ml-1"></i> جمع اجزای اصلی (خام):</span>
+                <span class="font-bold text-white">{{ "{:,.0f}".format(_subtotal) }} ریال</span>
+            </div>
+
+            <div class="flex justify-between pb-2">
+                <span class="text-indigo-300 font-medium"><i class="fa-solid fa-percent ml-1"></i> سربار ({{ _ov_p }}٪):</span>
+                <span class="font-bold text-white">{{ "{:,.0f}".format(_ov_amt) }} ریال</span>
+            </div>
+
+            {% if _gal > 0 %}
+            <div class="flex justify-between pb-2">
+                <span class="text-indigo-300 font-medium"><i class="fa-solid fa-star ml-1"></i> هزینه گالوانیزه:</span>
+                <span class="font-bold text-white">{{ "{:,.0f}".format(_gal) }} ریال</span>
+            </div>
+            {% endif %}
+
+            <div class="flex justify-between pt-3 border-t border-indigo-600">
+                <span class="font-extrabold text-lg text-white">💰 جمع کل نهایی تمام شده:</span>
+                <span class="text-yellow-300 font-black text-3xl">{{ "{:,.0f}".format(_total) }} ریال</span>
+            </div>
+        </div>
+
+        <form method="post" action="{{ url_for('user_add_to_cart_page') }}" class="mt-10 text-center space-y-4">
+
+            <input type="hidden" name="product_name" value="{{ _name }}">
+            <input type="hidden" name="product_image" value="{{ _img }}">
+            <input type="hidden" name="subtotal" value="{{ _subtotal }}">
+            <input type="hidden" name="overhead_percent" value="{{ _ov_p }}">
+            <input type="hidden" name="overhead_amount" value="{{ _ov_amt }}">
+            <input type="hidden" name="subtotal_gal" value="{{ _gal }}">
+            <input type="hidden" name="include_gal" value="{{ '1' if _include_gal else '0' }}">
+            <input type="hidden" name="total" value="{{ _total }}">
+            <input type="hidden" name="date" value="{{ _date }}">
+
+            <div class="flex flex-col items-center">
+              <label for="quantity" class="block text-slate-300 font-medium mb-3 text-lg">
+                <i class="fa-solid fa-cart-arrow-down mr-1 text-green-400"></i> تعداد مورد نظر برای افزودن به سبد خرید:
+              </label>
+              <input id="quantity" type="number" data-numfmt="1" name="quantity" min="1" value="1"
+                     class="border border-slate-600 bg-slate-800/80 p-3 rounded-lg w-32 text-center text-yellow-300 font-bold text-xl shadow-lg focus:ring-2 focus:ring-green-400">
+            </div>
+
+            <div class="flex items-center justify-center gap-4 pt-6 border-t border-slate-700">
+                
+                <a href="{{ url_for('user_dashboard') }}"
+                   class="px-8 py-3 bg-slate-600/50 text-slate-200 rounded-xl hover:bg-slate-600 transition-all duration-300 font-medium hover:shadow-lg hover:shadow-slate-600/30">
+                   <i class="fa-solid fa-arrow-left mr-2"></i> بازگشت به محصولات
+                </a>
+
+                <button type="submit"
+                        class="px-8 py-3 bg-green-600 text-white rounded-xl hover:bg-green-700 transition shadow-2xl shadow-green-600/50 font-extrabold text-lg hover:scale-[1.05]">
+                    <i class="fa-solid fa-basket-shopping mr-2"></i> افزودن به سبد خرید
+                </button>
+            </div>
+        </form>
+
+    </div>
+</div>
+
+{% endblock %}

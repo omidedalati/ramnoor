@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+{% block title %}داشبورد محصولات{% endblock %}
+
+{% block content %}
+<style>
+  /* یک پوسته کلی برای کل صفحه تا از عکس جدا بشه */
+  .page-shell{
+    background: linear-gradient(180deg, rgba(248,250,252,.86), rgba(241,245,249,.86));
+    border: 1px solid rgba(15,23,42,.18);
+    border-radius: 24px;
+    box-shadow:
+      0 28px 80px -70px rgba(2,6,23,.90),
+      0 1px 0 rgba(255,255,255,.18) inset;
+  }
+
+  /* هدر + سرچ در یک پنل یک‌دست */
+  .header-panel{
+    background: linear-gradient(180deg, rgba(241,245,249,.92), rgba(226,232,240,.92));
+    border: 1px solid rgba(15,23,42,.16);
+    border-radius: 20px;
+    box-shadow: 0 18px 60px -55px rgba(2, 6, 23, 0.75);
+  }
+
+  /* ورودی سرچ */
+  .input-soft{
+    background: rgba(255,255,255,.92);
+    border: 1px solid rgba(15,23,42,.16);
+    border-radius: 18px;
+    height: 44px;
+    transition: .12s ease;
+  }
+  .input-soft:focus{
+    outline: none;
+    border-color: rgba(79,70,229,.55);
+    box-shadow: 0 0 0 4px rgba(79,70,229,.12);
+    background: rgba(255,255,255,.98);
+  }
+
+  .keycap{
+    background: rgba(226,232,240,.92);
+    border: 1px solid rgba(15,23,42,.14);
+    border-radius: 12px;
+  }
+
+  /* ردیف‌ها */
+  .row-card{
+    background: linear-gradient(180deg, rgba(241,245,249,.92), rgba(226,232,240,.90));
+    border: 1px solid rgba(15,23,42,.18);
+    border-radius: 20px;
+    box-shadow: 0 16px 60px -58px rgba(2, 6, 23, 0.85);
+    transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease, background-color .12s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .row-card:hover{
+    transform: translateY(-1px);
+    background: linear-gradient(180deg, rgba(248,250,252,.96), rgba(226,232,240,.92));
+    box-shadow: 0 22px 80px -70px rgba(2, 6, 23, 0.95);
+  }
+
+  .accent-line{
+    position: absolute;
+    right: 0; top: 0; bottom: 0;
+    width: 3px;
+    opacity: .80;
+  }
+
+  /* اکشن‌ها */
+  .btn-soft{
+    background: rgba(255,255,255,.78);
+    border: 1px solid rgba(15,23,42,.18);
+    border-radius: 16px;
+    transition: .12s ease;
+  }
+  .btn-soft:hover{
+    background: rgba(255,255,255,.96);
+    border-color: rgba(15,23,42,.26);
+  }
+
+  .btn-accent{
+    border-radius: 16px;
+    transition: .14s ease;
+    box-shadow: 0 14px 40px -34px rgba(2, 6, 23, 0.55);
+  }
+  .btn-accent:hover{
+    transform: translateY(-1px);
+    box-shadow: 0 18px 55px -44px rgba(2, 6, 23, 0.75);
+  }
+
+  @media (max-width: 768px){
+    .page-shell{ border-radius: 18px; }
+    .row-card{ border-radius: 18px; }
+  }
+</style>
+
+<div class="max-w-7xl mx-auto mt-8 px-4 sm:px-6 lg:px-8 pb-32">
+  <div class="page-shell p-5 sm:p-6 lg:p-7">
+
+    {# --- Header & Search --- #}
+    <div class="header-panel p-5 sm:p-6 mb-8">
+      <div class="flex flex-col gap-5">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-5">
+          <div>
+            <h1 class="text-3xl md:text-4xl font-black text-slate-950 tracking-tight mb-2">
+              کاتالوگ
+              <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-700 to-violet-700">محصولات</span>
+            </h1>
+          </div>
+
+          <div class="w-full md:w-[460px]">
+            <div class="flex items-center gap-3">
+              <input type="text" id="quickSearch"
+                     class="w-full input-soft px-4 text-sm text-slate-900 placeholder-slate-500 font-semibold border-none focus:ring-0"
+                     placeholder="جستجو در نام دسته‌بندی...">
+              <div class="shrink-0 px-2.5 py-2 keycap">
+                <span class="text-[10px] text-slate-700 font-mono">CTRL+K</span>
+              </div>
+              <div class="shrink-0 px-2.5 py-2 keycap">
+                <span class="text-[10px] text-slate-700 font-mono">/</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+
+
+    {# --- Empty State --- #}
+    {% if not categories %}
+      <div class="text-center py-20 border border-dashed border-slate-300 rounded-2xl bg-white/60">
+        <p class="text-slate-700 font-bold">داده‌ای برای نمایش وجود ندارد.</p>
+        <p class="text-slate-600 text-sm mt-2">ابتدا دسته‌بندی‌ها را اضافه کنید.</p>
+      </div>
+    {% else %}
+
+      {# --- Directory List --- #}
+      <div class="flex flex-col gap-3" id="directoryList">
+        {% for c in categories %}
+
+          {% set theme = "indigo" %}
+          {% if c.slug == 'pole' %} {% set theme = "emerald" %}
+          {% elif c.slug == 'head' %} {% set theme = "amber" %}
+          {% elif c.slug == 'cover' %} {% set theme = "rose" %}
+          {% elif c.slug == 'other' %} {% set theme = "slate" %}
+          {% endif %}
+
+          <div class="directory-row row-card px-5 py-4 hover:border-{{ theme }}-300"
+               data-search="">
+            <div class="accent-line bg-{{ theme }}-600/80"></div>
+
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-6">
+
+              {# فقط اسم دسته‌بندی #}
+              <div class="min-w-0 pl-2">
+                <h3 class="text-base md:text-lg font-extrabold text-slate-950 tracking-tight category-title truncate">
+                  {{ c.label }}
+                </h3>
+              </div>
+
+              {# Actions فقط #}
+              <div class="w-full md:w-auto flex items-center justify-end gap-2 md:gap-3">
+                <a href="{{ url_for('archive.archive_group', group_slug=c.slug) }}"
+                   class="btn-soft text-xs font-extrabold text-slate-800 px-3 py-2">
+                  ارشیو
+                </a>
+
+                <a href="{{ url_for('user.custom_product', group_slug=c.slug) }}"
+                   class="btn-accent px-4 py-2 border border-{{ theme }}-300 bg-{{ theme }}-50/80 text-{{ theme }}-950 hover:bg-{{ theme }}-600 hover:text-white hover:border-{{ theme }}-600 duration-200 text-xs font-extrabold">
+                  محصول سفارشی
+                </a>
+              </div>
+
+            </div>
+          </div>
+
+        {% endfor %}
+      </div>
+
+    {% endif %}
+  </div>
+</div>
+
+<script>
+(function () {
+  const searchEl = document.getElementById('quickSearch');
+  const rows = Array.from(document.querySelectorAll('.directory-row'));
+  if (!searchEl || !rows.length) return;
+
+  // فقط بر اساس نام دسته‌بندی سرچ می‌کنیم
+  for (const row of rows) {
+    const title = row.querySelector('.category-title')?.textContent || '';
+    row.dataset.search = title.toLowerCase();
+  }
+
+  let rafId = null;
+
+  function applyFilter() {
+    const term = (searchEl.value || '').toLowerCase().trim();
+    if (!term) {
+      rows.forEach(r => r.classList.remove('hidden'));
+      return;
+    }
+    for (const row of rows) {
+      row.classList.toggle('hidden', !(row.dataset.search || '').includes(term));
+    }
+  }
+
+  function focusSearch() {
+    searchEl.focus({ preventScroll: true });
+    searchEl.select();
+  }
+
+  searchEl.addEventListener('input', () => {
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(applyFilter);
+  });
+
+  // Ctrl+K + "/"
+  window.addEventListener('keydown', function(e) {
+    const isTyping =
+      e.target &&
+      (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable);
+
+    const code = (e.code || '');
+    const ctrlOrMeta = e.ctrlKey || e.metaKey;
+
+    if (ctrlOrMeta && code === 'KeyK') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
+      focusSearch();
+      return;
+    }
+
+    if (!ctrlOrMeta && code === 'Slash' && !isTyping) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
+      focusSearch();
+      return;
+    }
+  }, true);
+})();
+</script>
+{% endblock %}

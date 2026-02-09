@@ -1,0 +1,453 @@
+{% extends "base.html" %}
+
+{% block title %}{{ item.product_name }} - جزئیات ارشیو{% endblock %}
+
+{% block content %}
+<div class="max-w-[1400px] mx-auto mt-6 px-4 sm:px-6 lg:px-8 pb-24">
+  <!-- Header -->
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 border-b border-slate-300/60 pb-6">
+    <div class="flex items-center gap-5">
+      <a href="{{ url_for('archive.archive_group', group_slug=item.group_slug) }}"
+         class="w-12 h-12 rounded-2xl bg-white/90 border border-slate-300/70 flex items-center justify-center text-slate-600 hover:text-indigo-700 hover:border-indigo-200 hover:shadow-md transition-all">
+        <i class="fa-solid fa-arrow-right"></i>
+      </a>
+      <div>
+        <h1 class="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
+          {{ item.product_name }}
+        </h1>
+        <p class="text-sm text-slate-600 font-medium mt-1">
+          کد: <span class="font-mono font-bold">{{ item.product_code }}</span>
+        </p>
+      </div>
+    </div>
+
+    <div class="flex gap-2">
+      <!-- Refresh Prices Button -->
+      <button id="refreshBtn"
+              type="button"
+              class="px-4 py-2 rounded-xl bg-blue-100 text-blue-700 hover:bg-blue-200 font-bold text-sm transition-all flex items-center gap-2">
+        <i class="fa-solid fa-rotate"></i> بروزرسانی قیمت
+      </button>
+
+      <!-- Delete Button -->
+      <form method="POST" action="{{ url_for('archive.archive_item_delete', archive_id=item.id) }}" style="display: inline;">
+        <button type="submit" class="px-4 py-2 rounded-xl bg-rose-100 text-rose-700 hover:bg-rose-200 font-bold text-sm transition-all"
+                onclick="return confirm('حذف این محصول از ارشیو؟')">
+          <i class="fa-solid fa-trash-can"></i> حذف
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+    <!-- Image & Info Sidebar -->
+    <div class="lg:col-span-1">
+      <div class="surface p-4 rounded-2xl space-y-4">
+        <!-- Image -->
+        {% if item.primary_image_base64 %}
+          <div class="w-full rounded-xl overflow-hidden" style="aspect-ratio:3/4; max-height:520px; background: linear-gradient(180deg, #f8fafc, #f1f5f9);">
+            <img src="data:{{ item.primary_image_mime }};base64,{{ item.primary_image_base64 }}"
+                 alt="{{ item.product_name }}"
+                 class="w-full h-full object-cover block">
+          </div>
+        {% else %}
+          <div class="w-full h-[250px] bg-gradient-to-br from-slate-100 to-slate-200 rounded-xl flex items-center justify-center">
+            <i class="fa-solid fa-image text-4xl text-slate-400"></i>
+          </div>
+        {% endif %}
+
+        <!-- Details -->
+        <div class="space-y-3 text-sm">
+          <div>
+            <p class="text-[10px] font-bold text-slate-600 uppercase">قیمت نهایی</p>
+            <p class="text-xl font-black text-indigo-800 font-mono">
+              {{ "{:,}".format(item.final_price | int) }}
+            </p>
+          </div>
+
+          {% if item.total_weight_kg %}
+            <div>
+              <p class="text-[10px] font-bold text-slate-600 uppercase">وزن کل</p>
+              <p class="text-lg font-bold text-slate-900 font-mono">
+                {{ "{:.2f}".format(item.total_weight_kg) }} kg
+              </p>
+            </div>
+          {% endif %}
+
+          {% if item.product_desc %}
+            <div>
+              <p class="text-[10px] font-bold text-slate-600 uppercase">توضیح</p>
+              <p class="text-xs text-slate-700 leading-5">{{ item.product_desc }}</p>
+            </div>
+          {% endif %}
+
+          <div>
+            <p class="text-[10px] font-bold text-slate-600 uppercase">تاریخ ایجاد</p>
+            <p class="text-xs text-slate-600">
+              {{ item.created_at | to_jalali if item.created_at else '—' }}
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOM Table -->
+    <div class="lg:col-span-3">
+      <div class="surface p-4 rounded-2xl">
+        <h2 class="text-sm font-black text-slate-900 mb-4">تفکیک محصول (BOM)</h2>
+
+        {% if bom_json %}
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead class="bg-slate-100 border-b border-slate-300/70">
+                <tr>
+                  <th class="px-3 py-2 text-right font-bold text-slate-700">نام / نوع</th>
+                  <th class="px-3 py-2 text-right font-bold text-slate-700">کد / کلید</th>
+                  <th class="px-3 py-2 text-center font-bold text-slate-700">تعداد / طول</th>
+                  <th class="px-3 py-2 text-right font-bold text-slate-700">قیمت واحد</th>
+                  <th class="px-3 py-2 text-right font-bold text-slate-700">جمع</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for line in bom_json %}
+                  <tr class="border-b border-slate-200/70 hover:bg-slate-50/50 transition-colors">
+                    <td class="px-3 py-2 text-slate-900 font-medium">
+                      {{ line.item_name or line.title or '—' }}
+                      <div class="text-[10px] text-slate-600 font-mono">{{ line.line_kind or 'unknown' }}</div>
+                    </td>
+                    <td class="px-3 py-2 text-slate-600 font-mono">
+                      {{ line.item_key or line.code or '—' }}
+                    </td>
+                    <td class="px-3 py-2 text-center text-slate-900 font-mono">
+                      {% if line.qty %}
+                        {{ "{:.2f}".format(line.qty | float) }}
+                      {% elif line.length_m %}
+                        {{ "{:.2f}".format(line.length_m | float) }} m
+                      {% else %}
+                        —
+                      {% endif %}
+                    </td>
+                    <td class="px-3 py-2 text-right text-slate-900 font-mono">
+                      {% if line.unit_price %}
+                        {{ "{:,}".format(line.unit_price | int) }}
+                      {% else %}
+                        —
+                      {% endif %}
+                    </td>
+                    <td class="px-3 py-2 text-right text-slate-900 font-bold font-mono">
+                      {% if line.unit_price and line.qty %}
+                        {{ "{:,}".format((line.unit_price * line.qty) | int) }}
+                      {% else %}
+                        —
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="text-slate-600 text-center py-8">موارد BOM ثبت نشده است</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .surface {
+    background: linear-gradient(180deg, rgba(241,245,249,.96), rgba(226,232,240,.96));
+    border: 1px solid rgba(15,23,42,.16);
+    box-shadow: 0 18px 55px -42px rgba(2, 6, 23, 0.60), 0 2px 0 rgba(255,255,255,0.35) inset;
+  }
+
+  /* Modal Styles */
+  .modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal.active {
+    display: flex;
+  }
+
+  .modal-content {
+    background: white;
+    border-radius: 2rem;
+    padding: 2rem;
+    max-width: 600px;
+    width: 90%;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  }
+
+  .modal-header {
+    font-size: 1.5rem;
+    font-weight: bold;
+    margin-bottom: 1.5rem;
+    color: #111827;
+    border-bottom: 2px solid #f3f4f6;
+    padding-bottom: 1rem;
+  }
+
+  .modal-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .form-group label {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: #374151;
+  }
+
+  .form-group input,
+  .form-group textarea {
+    padding: 0.75rem;
+    border: 1px solid #d1d5db;
+    border-radius: 0.75rem;
+    font-size: 0.95rem;
+    direction: rtl;
+    font-family: monospace;
+  }
+
+  .form-group input:focus,
+  .form-group textarea:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  }
+
+  .modal-buttons {
+    display: flex;
+    gap: 1rem;
+    margin-top: 2rem;
+    justify-content: flex-end;
+  }
+
+  .modal-buttons button {
+    padding: 0.75rem 1.5rem;
+    border-radius: 0.75rem;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+
+  .modal-buttons .cancel-btn {
+    background: #e5e7eb;
+    color: #374151;
+  }
+
+  .modal-buttons .cancel-btn:hover {
+    background: #d1d5db;
+  }
+
+  .modal-buttons .save-btn {
+    background: #10b981;
+    color: white;
+  }
+
+  .modal-buttons .save-btn:hover {
+    background: #059669;
+  }
+
+  .action-selector {
+    display: flex;
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+
+  .action-selector label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    padding: 0.75rem 1rem;
+    border: 2px solid #d1d5db;
+    border-radius: 0.75rem;
+    transition: all 0.3s;
+  }
+
+  .action-selector input[type="radio"]:checked + label {
+    border-color: #3b82f6;
+    background: #eff6ff;
+  }
+
+  .action-selector input[type="radio"] {
+    cursor: pointer;
+  }
+
+  .info-message {
+    background: #fef3c7;
+    border: 1px solid #fcd34d;
+    color: #92400e;
+    padding: 0.75rem 1rem;
+    border-radius: 0.75rem;
+    font-size: 0.9rem;
+    margin: 1rem 0;
+  }
+
+  .success-message {
+    background: #d1fae5;
+    border: 1px solid #6ee7b7;
+    color: #065f46;
+    padding: 0.75rem 1rem;
+    border-radius: 0.75rem;
+    font-size: 0.9rem;
+    margin-bottom: 1rem;
+  }
+
+  .error-message {
+    background: #fee2e2;
+    border: 1px solid #fca5a5;
+    color: #991b1b;
+    padding: 0.75rem 1rem;
+    border-radius: 0.75rem;
+    font-size: 0.9rem;
+    margin-bottom: 1rem;
+  }
+
+  .loading {
+    display: inline-block;
+    animation: spin 1s linear infinite;
+  }
+
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+</style>
+
+
+<script>
+// Global variables
+const archiveId = {{ item.id }};
+const refreshBtn = document.getElementById('refreshBtn');
+
+// Refresh prices button
+refreshBtn.addEventListener('click', async () => {
+  refreshBtn.disabled = true;
+  const originalText = refreshBtn.innerHTML;
+  refreshBtn.innerHTML = '<i class="fa-solid fa-rotate loading"></i> در حال بروزرسانی...';
+
+  try {
+      const response = await fetch(`/archive/api/archive/${archiveId}/refresh`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        }
+      });
+
+      if (!response.ok) {
+        // Non-JSON error or server error
+        const txt = await response.text();
+        showNotification(`❌ خطا در سرور: ${response.status} ${response.statusText} — ${txt}`, 'error');
+        return;
+      }
+
+      let data = null;
+      try {
+        data = await response.json();
+      } catch (err) {
+        const txt = await response.text();
+        showNotification(`❌ پاسخ غیرقابل‌خواندن از سرور: ${err.message} — ${txt}`, 'error');
+        return;
+      }
+
+      if (data && data.ok) {
+        // Show success message
+        const priceElement = document.querySelector('.text-xl.font-black.text-indigo-800');
+        if (priceElement) {
+          const oldPrice = data.old_price || data.price;
+          const newPrice = data.new_price || data.price;
+
+          if (oldPrice !== newPrice) {
+            // Flash animation
+            priceElement.style.color = '#10b981';
+            priceElement.textContent = `${Math.round(newPrice).toLocaleString('fa-IR')}`;
+            priceElement.style.transition = 'all 0.3s';
+
+            setTimeout(() => {
+              priceElement.style.color = '#1e40af';
+            }, 1000);
+          }
+        }
+
+        // Show toast notification
+        showNotification(`✅ ${data.message}`, 'success');
+      } else {
+        showNotification(`❌ خطا: ${data?.error || data?.message || 'نامشخص'}`, 'error');
+      }
+    } catch (error) {
+      showNotification(`❌ خطا: ${error.message}`, 'error');
+    } finally {
+      refreshBtn.disabled = false;
+      refreshBtn.innerHTML = originalText;
+    }
+  });
+
+// Toast notification
+function showNotification(message, type = 'info') {
+  const notification = document.createElement('div');
+  notification.className = `${type}-message`;
+  notification.style.cssText = `
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 2000;
+    animation: slideIn 0.3s ease-out;
+  `;
+  notification.innerHTML = message;
+  document.body.appendChild(notification);
+
+  setTimeout(() => {
+    notification.style.animation = 'slideOut 0.3s ease-out';
+    setTimeout(() => notification.remove(), 300);
+  }, 3000);
+}
+
+// CSS animations for toast
+const style = document.createElement('style');
+style.textContent = `
+  @keyframes slideIn {
+    from {
+      transform: translateX(400px);
+      opacity: 0;
+    }
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+  @keyframes slideOut {
+    from {
+      transform: translateX(0);
+      opacity: 1;
+    }
+    to {
+      transform: translateX(400px);
+      opacity: 0;
+    }
+  }
+`;
+document.head.appendChild(style);
+</script>
+
+{% endblock %}

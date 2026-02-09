@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}داشبورد سفارش‌ها{% endblock %}
+
+{% block content %}
+<div class="anim-fade-up space-y-6 pb-10">
+
+  <div class="glass-card flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div>
+      <div class="text-xl font-extrabold text-white">داشبورد کنترل پروژه</div>
+      <div class="text-sm text-slate-400 mt-1">سفارش‌ها بر اساس <span class="text-yellow-300 font-bold">کد سفارش</span> مدیریت می‌شوند.</div>
+    </div>
+    <div class="flex gap-2">
+      <a class="btn-primary" href="{{ url_for('control.order_new') }}">
+        <i class="fa-solid fa-circle-plus"></i> سفارش جدید
+      </a>
+      <a class="btn-secondary" href="{{ url_for('control.ops_library') }}">
+        <i class="fa-solid fa-screwdriver-wrench"></i> کتابخانه عملیات
+      </a>
+    </div>
+  </div>
+
+  <div class="glass-card">
+    <form method="get" class="flex flex-col md:flex-row gap-3 md:items-center">
+      <div class="flex-1">
+        <label class="text-xs text-slate-400">جستجو بر اساس کد سفارش</label>
+        <input name="q" value="{{ q }}" placeholder="مثلاً 1403-ORD-015"
+               class="w-full mt-1 bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-blue-500">
+      </div>
+      <div class="flex gap-2">
+        <button class="btn-primary mt-6 md:mt-6" type="submit">
+          <i class="fa-solid fa-magnifying-glass"></i> جستجو
+        </button>
+        <a class="btn-secondary mt-6 md:mt-6" href="{{ url_for('control.home') }}">
+          پاک کردن
+        </a>
+      </div>
+    </form>
+  </div>
+
+  <div class="glass-card overflow-hidden">
+    <div class="flex items-center justify-between mb-3">
+      <div class="font-bold text-white">لیست سفارش‌ها</div>
+      <div class="text-xs text-slate-400">تعداد: {{ orders|length }}</div>
+    </div>
+
+    <div class="overflow-x-auto nice-scroll">
+      <table class="w-full text-sm text-right">
+        <thead class="bg-slate-900/80 text-slate-300 text-xs">
+          <tr>
+            <th class="p-3">کد سفارش</th>
+            <th class="p-3">شروع</th>
+            <th class="p-3">تحویل</th>
+            <th class="p-3">مدت (روز)</th>
+            <th class="p-3">تعداد محصول</th>
+            <th class="p-3">روزهای باقیمانده</th>
+            <th class="p-3">ورود</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for o in orders %}
+          <tr class="border-b border-slate-800 hover:bg-slate-800/40">
+            <td class="p-3 font-mono text-slate-100">{{ o.order_code }}</td>
+            <td class="p-3 text-slate-300 font-mono">{{ o.start_date }}</td>
+            <td class="p-3 text-slate-300 font-mono">{{ o.due_date }}</td>
+            <td class="p-3 text-slate-300">{{ o.duration_days }}</td>
+            <td class="p-3 text-slate-300">{{ o.product_count }}</td>
+            <td class="p-3">
+              {% set r = o.remaining_days %}
+              {% if r is not none %}
+                <span class="px-2 py-1 rounded-lg text-xs border
+                  {% if r < 0 %}border-red-500 text-red-400 bg-red-500/10
+                  {% elif r <= 7 %}border-yellow-500 text-yellow-300 bg-yellow-500/10
+                  {% else %}border-emerald-500 text-emerald-300 bg-emerald-500/10{% endif %}">
+                  {{ r }}
+                </span>
+              {% else %}
+                <span class="text-slate-500">—</span>
+              {% endif %}
+            </td>
+            <td class="p-3">
+              <a class="btn-primary !py-1.5 !px-3 text-xs" href="{{ url_for('control.order_detail', order_code=o.order_code) }}">
+                <i class="fa-solid fa-arrow-up-right-from-square"></i> باز کردن
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+          {% if not orders %}
+          <tr>
+            <td colspan="7" class="p-6 text-center text-slate-500">سفارشی ثبت نشده است.</td>
+          </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

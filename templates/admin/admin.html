@@ -1,0 +1,395 @@
+{% extends "base.html" %}
+{% block title %}پنل مدیریت فایل‌ها{% endblock %}
+
+{% block content %}
+<style>
+  :root{
+    --ink:#0f172a;
+    --stroke: rgba(15,23,42,.14);
+    --stroke2: rgba(15,23,42,.20);
+    --surfaceA: rgba(248,250,252,.90);
+    --surfaceB: rgba(241,245,249,.92);
+    --shadow: 0 18px 55px -46px rgba(2, 6, 23, 0.60);
+    --r-xl: 22px;
+    --r-lg: 18px;
+    --r-md: 14px;
+    --accent: rgba(79,70,229,.85);
+  }
+
+  .panel-surface{
+    background: linear-gradient(180deg, var(--surfaceB), var(--surfaceA));
+    border: 1px solid var(--stroke);
+    border-radius: var(--r-xl);
+    box-shadow: var(--shadow);
+  }
+
+  .title-gradient{
+    background: linear-gradient(90deg, rgba(15,23,42,.98), rgba(15,23,42,.78), rgba(15,23,42,.55));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+
+  .btn-soft{
+    background: rgba(255,255,255,.86);
+    border: 1px solid var(--stroke);
+    border-radius: var(--r-md);
+    color: rgba(15,23,42,.82);
+    transition: .12s ease;
+  }
+  .btn-soft:hover{
+    background: rgba(255,255,255,.98);
+    border-color: var(--stroke2);
+    transform: translateY(-1px);
+  }
+
+  .search-wrap{
+    background: rgba(255,255,255,.90);
+    border: 1px solid var(--stroke);
+    border-radius: var(--r-lg);
+    box-shadow: 0 14px 45px -48px rgba(2, 6, 23, 0.65);
+    transition: .12s ease;
+  }
+  .search-wrap:focus-within{
+    border-color: rgba(79,70,229,.55);
+    box-shadow: 0 0 0 4px rgba(79,70,229,.10), 0 14px 45px -48px rgba(2, 6, 23, 0.65);
+    background: rgba(255,255,255,.98);
+  }
+
+  .chip{
+    display:inline-flex; align-items:center; gap:.35rem;
+    padding:.25rem .55rem;
+    border-radius: 999px;
+    background: rgba(255,255,255,.86);
+    border: 1px solid rgba(15,23,42,.14);
+    color: rgba(15,23,42,.76);
+    font-size: 11px;
+    line-height: 1.1;
+  }
+
+  .badge-mode{
+    font-size: 10px; font-weight: 900;
+    padding: .25rem .55rem;
+    border-radius: 999px;
+    border: 1px solid rgba(245,158,11,.30);
+    background: rgba(245,158,11,.14);
+    color: rgba(146,64,14,1);
+    white-space: nowrap;
+  }
+
+  .mono{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+  .dir-ltr{ direction:ltr; unicode-bidi: plaintext; }
+
+  /* ===== List ===== */
+  .list-surface{
+    background: rgba(248,250,252,.86);
+    border: 1px solid var(--stroke);
+    border-radius: var(--r-xl);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .list-head{
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: rgba(241,245,249,.92);
+    border-bottom: 1px solid rgba(15,23,42,.10);
+  }
+
+  .row{
+    position: relative;
+    background: rgba(248,250,252,.82);
+    border-bottom: 1px solid rgba(15,23,42,.08);
+    transition: background-color .12s ease;
+  }
+  .row:nth-child(even){ background: rgba(241,245,249,.78); }
+  .row:hover{ background: rgba(255,255,255,.94); }
+
+  .accent-line{
+    position:absolute; right:0; top:0; bottom:0;
+    width:3px; background: var(--accent); opacity:.65;
+  }
+
+  .status-dot{
+    width:10px; height:10px; border-radius:999px;
+    border: 1px solid rgba(15,23,42,.18);
+    background: rgba(148,163,184,.95);
+    box-shadow: 0 0 0 3px rgba(148,163,184,.16);
+  }
+  .status-dot.ok{
+    background: rgba(16,185,129,.92);
+    border-color: rgba(16,185,129,.60);
+    box-shadow: 0 0 0 3px rgba(16,185,129,.18);
+  }
+  .status-dot.warn{
+    background: rgba(245,158,11,.95);
+    border-color: rgba(245,158,11,.55);
+    box-shadow: 0 0 0 3px rgba(245,158,11,.18);
+  }
+  .status-dot.danger{
+    background: rgba(239,68,68,.95);
+    border-color: rgba(239,68,68,.55);
+    box-shadow: 0 0 0 3px rgba(239,68,68,.18);
+  }
+
+  .btn-edit{
+    border-radius: 14px;
+    border: 1px solid rgba(245,158,11,.32);
+    background: rgba(255,255,255,.82);
+    color: rgba(146,64,14,1);
+    transition: .12s ease;
+    white-space: nowrap;
+  }
+  .btn-edit:hover{
+    background: rgba(245,158,11,.18);
+    border-color: rgba(245,158,11,.45);
+    transform: translateY(-1px);
+  }
+
+  .btn-backup{
+    border-radius: 14px;
+    border: 1px solid rgba(15,23,42,.16);
+    background: rgba(255,255,255,.80);
+    color: rgba(15,23,42,.78);
+    transition: .12s ease;
+    white-space: nowrap;
+  }
+  .btn-backup:hover{
+    background: rgba(255,255,255,.95);
+    border-color: rgba(15,23,42,.22);
+    transform: translateY(-1px);
+    color: rgba(15,23,42,.92);
+  }
+
+  .btn-lock{
+    border-radius: 14px;
+    border: 1px solid rgba(15,23,42,.14);
+    background: rgba(255,255,255,.60);
+    color: rgba(15,23,42,.35);
+    white-space: nowrap;
+  }
+
+  /* ===== Columns layout (minimal) =====
+     Title | Pricing | Cols | Status | Actions
+  */
+  .cols{
+    display: grid;
+    grid-template-columns: 1.6fr .9fr 1.5fr .6fr 1.1fr;
+    gap: 12px;
+    align-items: center;
+  }
+  @media (max-width: 1024px){
+    .cols{ grid-template-columns: 1.7fr 1fr .7fr 1.1fr; }
+    .hide-lg{ display:none; }
+  }
+  @media (max-width: 640px){
+    .cols{ grid-template-columns: 1.7fr .7fr 1.1fr; gap: 10px; }
+    .hide-md{ display:none; }
+  }
+</style>
+
+<div class="container mx-auto px-4 py-8 max-w-7xl">
+
+  {# ===== Header ===== #}
+  <div class="panel-surface p-6 mb-6">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-5">
+      <div>
+        <h2 class="text-3xl md:text-4xl font-black title-gradient">مدیریت دیتاست‌ها</h2>
+        <p class="text-slate-700 text-sm mt-2 tracking-wide">پایگاه داده و نسخه‌بندی فایل‌های مرجع</p>
+      </div>
+
+      <div class="flex gap-3">
+        <a href="{{ url_for('admin.admin_logs') }}"
+           class="btn-soft px-5 py-2.5 flex items-center gap-2 text-sm font-bold">
+          <i class="fa-solid fa-clock-rotate-left"></i>
+          <span>لاگ سیستم</span>
+        </a>
+        <a href="{{ url_for('admin.admin_search') }}"
+           class="btn-soft px-5 py-2.5 flex items-center gap-2 text-sm font-bold">
+          <i class="fa-solid fa-filter"></i>
+          <span>فیلترها</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  {# ===== Search ===== #}
+  <div class="search-wrap px-4 py-3 mb-4 flex items-center gap-3">
+    <i class="fa-solid fa-search text-slate-500"></i>
+    <input id="dataset-search" type="text"
+           class="w-full bg-transparent text-sm outline-none placeholder-slate-500 text-slate-900"
+           placeholder="جستجو (عنوان / فایل / بخش / مدل قیمت / ستون‌ها)..."
+           autocomplete="off">
+    <span id="result-count" class="chip hidden sm:inline-flex">0</span>
+  </div>
+
+  {# ===== List ===== #}
+  <div class="list-surface">
+
+    {# header row #}
+    <div class="list-head px-5 py-3 text-[11px] font-extrabold text-slate-600 uppercase tracking-wider">
+      <div class="cols">
+        <div>عنوان</div>
+        <div class="hide-md">مدل قیمت</div>
+        <div class="hide-lg">ستون‌ها</div>
+        <div class="text-center">وضعیت</div>
+        <div class="text-left">عملیات</div>
+      </div>
+    </div>
+
+    <div id="dataset-list">
+      {% for key, meta in files.items() %}
+      <div class="row dataset-row px-5 py-4"
+           data-editable="{{ 1 if meta.price_cols else 0 }}"
+           data-search-term="{{ (meta.label ~ ' ' ~ meta.filename ~ ' ' ~ meta.section ~ ' ' ~ (meta.pricing_mode or '') ~ ' ' ~ (meta.price_cols|join(' ') if meta.price_cols else '') ~ ' ' ~ key )|lower }}">
+        <div class="accent-line"></div>
+
+        <div class="cols">
+          {# Title (show key/file only on mobile inside chips if you want) #}
+          <div class="min-w-0">
+            <div class="text-sm font-black text-slate-900 truncate" title="{{ meta.label }}">
+              {{ meta.label or "بدون عنوان" }}
+            </div>
+
+            {# Mobile meta (optional, small & hidden on desktop) #}
+            <div class="mt-2 flex items-center gap-2 flex-wrap lg:hidden">
+              <span class="chip mono">{{ key }}</span>
+              <span class="chip mono dir-ltr" title="{{ meta.filename }}">{{ meta.filename }}</span>
+              <span class="chip">{{ meta.section }}</span>
+              {% if meta.pricing_mode %}<span class="badge-mode">{{ meta.pricing_mode }}</span>{% endif %}
+            </div>
+          </div>
+
+          {# Pricing mode #}
+          <div class="hide-md">
+            {% if meta.pricing_mode %}
+              <span class="badge-mode">{{ meta.pricing_mode }}</span>
+            {% else %}
+              <span class="text-xs text-slate-500 italic">Default</span>
+            {% endif %}
+          </div>
+
+          {# Price cols #}
+          <div class="hide-lg min-w-0">
+            {% if meta.price_cols %}
+              <div class="flex flex-wrap gap-2">
+                {% for col in meta.price_cols[:4] %}
+                  <span class="chip">{{ col }}</span>
+                {% endfor %}
+                {% if meta.price_cols|length > 4 %}
+                  <span class="chip">+{{ meta.price_cols|length - 4 }}</span>
+                {% endif %}
+              </div>
+            {% else %}
+              <span class="text-xs text-slate-500 italic">Read-Only</span>
+            {% endif %}
+          </div>
+
+          {# Status #}
+          <div class="flex flex-col items-center justify-center gap-1">
+            <div class="flex items-center justify-center gap-2">
+              {% if meta.update_state == 'no_alarm' %}
+                <span class="status-dot" title="بدون هشدار"></span>
+                <span class="hidden sm:inline text-xs font-bold text-slate-600">بدون هشدار</span>
+              {% elif meta.update_state == 'overdue' %}
+                <span class="status-dot danger" title="نیاز به بروزرسانی"></span>
+                <span class="hidden sm:inline text-xs font-bold text-rose-700">نیاز به بروزرسانی</span>
+              {% elif meta.update_state == 'due_soon' %}
+                <span class="status-dot warn" title="نزدیک به موعد"></span>
+                <span class="hidden sm:inline text-xs font-bold text-amber-700">نزدیک به موعد</span>
+              {% elif meta.update_state == 'unknown' %}
+                <span class="status-dot" title="نامشخص"></span>
+                <span class="hidden sm:inline text-xs font-bold text-slate-500">نامشخص</span>
+              {% else %}
+                <span class="status-dot ok" title="به‌روز"></span>
+                <span class="hidden sm:inline text-xs font-bold text-slate-700">به‌روز</span>
+              {% endif %}
+            </div>
+            {% if meta.update_rule_days and meta.days_since_update is not none %}
+              {% if meta.update_state == 'overdue' %}
+                <div class="text-[10px] text-rose-600 font-mono">{{ (meta.days_since_update - meta.update_rule_days) | int }} روز گذشته</div>
+              {% elif meta.update_state == 'due_soon' %}
+                <div class="text-[10px] text-amber-700 font-mono">{{ meta.days_until_due | int }} روز تا موعد</div>
+              {% else %}
+                <div class="text-[10px] text-slate-500 font-mono">{{ meta.days_since_update }} روز گذشته</div>
+              {% endif %}
+            {% elif meta.update_state == 'unknown' %}
+              <div class="text-[10px] text-slate-400">نامشخص</div>
+            {% else %}
+              <div class="text-[10px] text-slate-400">—</div>
+            {% endif %}
+          </div>
+
+          {# Actions #}
+          <div class="flex items-center justify-end gap-2">
+            {% if meta.price_cols %}
+              <a href="{{ url_for('admin.admin_edit', key=key) }}"
+                 class="btn-edit px-3 py-2 text-xs font-black flex items-center gap-2">
+                <i class="fa-solid fa-pen-nib"></i>
+                ویرایش
+              </a>
+            {% else %}
+              <span class="btn-lock px-3 py-2 text-xs font-black inline-flex items-center gap-2">
+                <i class="fa-solid fa-lock"></i>
+                قفل
+              </span>
+            {% endif %}
+
+            <a href="{{ url_for('admin.admin_backups', key=key) }}"
+               class="btn-backup px-3 py-2 text-xs font-black flex items-center gap-2">
+              <i class="fa-solid fa-database"></i>
+              بکاپ
+            </a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {# ===== No results ===== #}
+  <div id="no-results" class="hidden text-center py-16">
+    <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-white/70 border border-slate-300/60 mb-4 shadow-inner">
+      <i class="fa-solid fa-search text-xl text-slate-500"></i>
+    </div>
+    <div class="text-lg font-black text-slate-900">نتیجه‌ای یافت نشد</div>
+    <div class="text-sm text-slate-700 mt-1">عبارت دیگری را امتحان کنید.</div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  const searchInput = document.getElementById("dataset-search");
+  const rows = Array.from(document.querySelectorAll(".dataset-row"));
+  const noResults = document.getElementById("no-results");
+  const resultCount = document.getElementById("result-count");
+  if (!searchInput || !rows.length) return;
+
+  // Cache search strings once (fast)
+  const hay = rows.map(r => (r.getAttribute("data-search-term") || "").toLowerCase());
+
+  let rafId = null;
+  function applyFilter(){
+    const q = (searchInput.value || "").trim().toLowerCase();
+    let visible = 0;
+
+    for (let i = 0; i < rows.length; i++){
+      const show = !q || hay[i].includes(q);
+      rows[i].classList.toggle("hidden", !show);
+      if (show) visible++;
+    }
+
+    if (resultCount) resultCount.textContent = `${visible} / ${rows.length}`;
+    if (noResults) noResults.classList.toggle("hidden", visible !== 0);
+  }
+
+  searchInput.addEventListener("input", () => {
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(applyFilter);
+  });
+
+  // init
+  applyFilter();
+})();
+</script>
+{% endblock %}

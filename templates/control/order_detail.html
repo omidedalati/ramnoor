@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}جزئیات سفارش{% endblock %}
+
+{% block content %}
+<div class="space-y-6 pb-10">
+
+  <div class="glass-card flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div>
+      <div class="text-xl font-extrabold text-white">جزئیات سفارش</div>
+      <div class="text-sm text-slate-400 mt-1">
+        کد سفارش: <span class="font-mono text-yellow-300">{{ order.order_code }}</span>
+        • شروع: <span class="font-mono text-slate-200">{{ order.start_date }}</span>
+        • تحویل: <span class="font-mono text-slate-200">{{ order.delivery_date }}</span>
+        • مدت: <span class="text-slate-200 font-bold">{{ order.duration_days }}</span> روز
+      </div>
+    </div>
+    <a class="btn-secondary" href="{{ url_for('control.home') }}"><i class="fa-solid fa-arrow-right"></i> بازگشت</a>
+  </div>
+
+  <div class="glass-card">
+    <div class="font-extrabold text-white mb-3">محصولات این سفارش</div>
+
+    <div class="overflow-x-auto nice-scroll">
+      <table class="w-full text-sm text-right">
+        <thead class="bg-slate-900/70 text-slate-300 text-xs">
+          <tr>
+            <th class="p-3">نام</th>
+            <th class="p-3">کد</th>
+            <th class="p-3">تعداد</th>
+            <th class="p-3">شروع</th>
+            <th class="p-3">پایان</th>
+            <th class="p-3">مدت (روز)</th>
+            <th class="p-3">پایان تولید (تخمینی)</th>
+            <th class="p-3">وضعیت</th>
+            <th class="p-3">برنامه‌ریزی</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in order.products %}
+          <tr class="border-b border-slate-800 hover:bg-slate-800/40">
+            <td class="p-3 text-white font-bold">{{ p.product_name }}</td>
+            <td class="p-3 font-mono text-slate-200">{{ p.product_code }}</td>
+            <td class="p-3 text-slate-200">{{ p.qty }}</td>
+            <td class="p-3 font-mono text-slate-200">{{ p.start_date }}</td>
+            <td class="p-3 font-mono text-slate-200">{{ p.end_date }}</td>
+            <td class="p-3 text-slate-200 font-bold">{{ p.duration_days }}</td>
+            <td class="p-3 font-mono text-slate-200">{{ p.schedule.prod_end if p.schedule else "—" }}</td>
+            <td class="p-3">
+              {% if p.schedule and p.schedule.late %}
+                <span class="text-red-300 font-bold">دیرکرد</span>
+              {% else %}
+                <span class="text-green-300 font-bold">اوکی</span>
+              {% endif %}
+            </td>
+            <td class="p-3">
+              <a class="btn-primary !py-2 !px-3 text-xs" href="{{ url_for('control.product_plan', product_id=p.id) }}">
+                باز کن
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+          {% if not order.products %}
+          <tr><td colspan="9" class="p-4 text-center text-slate-500">محصولی ثبت نشده.</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}

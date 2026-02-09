@@ -1,0 +1,346 @@
+{# templates/user/category_placeholder.html #}
+{% extends "base.html" %}
+{% block title %}{{ group.label if group else "زیرمجموعه‌ها" }}{% endblock %}
+
+{% block content %}
+
+<style>
+  /* =========================
+     ✅ سبک + جدا از بک‌گراند عکس
+     ========================= */
+  .nice-scroll-light::-webkit-scrollbar { width: 8px; height: 8px; }
+  .nice-scroll-light::-webkit-scrollbar-thumb {
+    background: rgba(100,116,139,.45);
+    border-radius: 999px;
+  }
+  .nice-scroll-light::-webkit-scrollbar-thumb:hover { background: rgba(100,116,139,.65); }
+
+  .surface {
+    background: linear-gradient(180deg, rgba(241,245,249,.94), rgba(226,232,240,.94));
+    border: 1px solid rgba(15,23,42,.16);
+    border-radius: 18px;
+    box-shadow:
+      0 18px 55px -42px rgba(2, 6, 23, 0.60),
+      0 2px 0 rgba(255,255,255,0.25) inset;
+  }
+  .surface-strong {
+    background: linear-gradient(180deg, rgba(226,232,240,.96), rgba(203,213,225,.96));
+    border: 1px solid rgba(15,23,42,.18);
+    border-radius: 18px;
+    box-shadow:
+      0 22px 70px -50px rgba(2, 6, 23, 0.70),
+      0 2px 0 rgba(255,255,255,0.18) inset;
+  }
+
+  .muted-line { border-color: rgba(15,23,42,.12); }
+
+  .input-soft {
+    background: rgba(248,250,252,.96);
+    border: 1px solid rgba(15,23,42,.14);
+    transition: .12s ease;
+  }
+  .input-soft:focus {
+    outline: none;
+    border-color: rgba(79,70,229,.55);
+    box-shadow: 0 0 0 4px rgba(79,70,229,.10);
+    background: #fff;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    background: rgba(248,250,252,.92);
+    border: 1px solid rgba(15,23,42,.14);
+    border-radius: 999px;
+    padding: .30rem .60rem;
+  }
+
+  .row-card {
+    border: 1px solid rgba(15,23,42,.12);
+    background: rgba(248,250,252,.78);
+    border-radius: 16px;
+    transition: background-color .12s ease, border-color .12s ease, transform .12s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .row-card::before{
+    content:"";
+    position:absolute;
+    right:0;
+    top:0;
+    bottom:0;
+    width:3px;
+    background: rgba(79,70,229,.78); /* accent line */
+    opacity:.65;
+  }
+  .row-card:hover{
+    background: rgba(255,255,255,.92);
+    border-color: rgba(79,70,229,.25);
+    transform: translateY(-1px);
+  }
+
+  .btn-soft {
+    background: rgba(248,250,252,.90);
+    border: 1px solid rgba(15,23,42,.16);
+    border-radius: 16px;
+    transition: .12s ease;
+  }
+  .btn-soft:hover {
+    background: rgba(255,255,255,1);
+    border-color: rgba(15,23,42,.22);
+  }
+
+  .btn-amber {
+    background: rgba(245,158,11,.14);
+    border: 1px solid rgba(245,158,11,.30);
+    color: rgba(146,64,14,1);
+    border-radius: 18px;
+    transition: .12s ease;
+  }
+  .btn-amber:hover {
+    background: rgba(245,158,11,.20);
+    border-color: rgba(245,158,11,.40);
+    transform: translateY(-1px);
+  }
+
+  .info-box {
+    background: rgba(224,231,255,.70);
+    border: 1px solid rgba(99,102,241,.28);
+    border-radius: 18px;
+  }
+
+  .empty-box {
+    background: rgba(241,245,249,.78);
+    border: 1px dashed rgba(15,23,42,.22);
+    border-radius: 24px;
+  }
+
+  .kicker {
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+</style>
+
+<div class="max-w-7xl mx-auto mt-10 px-4 sm:px-6 lg:px-8">
+
+  {# =========================
+      Header
+     ========================= #}
+  <div class="surface p-5 mb-6">
+    <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
+
+      <div class="flex items-start gap-4 min-w-0">
+        <a href="{{ url_for('user.dashboard') }}"
+           class="btn-soft w-11 h-11 flex items-center justify-center text-slate-700"
+           title="بازگشت">
+          <i class="fa-solid fa-arrow-right"></i>
+        </a>
+
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+              {{ group.label if group else "انتخاب زیرمجموعه" }}
+            </h2>
+            {% if group %}
+              <span class="text-slate-600 text-lg font-light">/ انتخاب کلاس محصول</span>
+            {% endif %}
+          </div>
+
+          <p class="text-slate-700 text-sm mt-2 max-w-2xl">
+            {% if group and group.description %}
+              {{ group.description }}
+            {% else %}
+              لطفاً کلاس محصول را جهت مشاهده لیست قطعات انتخاب کنید.
+            {% endif %}
+          </p>
+
+          {% if group %}
+            <div class="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-slate-700">
+              <span class="chip">
+                <span class="text-slate-500">SLUG:</span>
+                <span class="font-mono text-slate-900">{{ group.slug }}</span>
+              </span>
+              <span class="chip">
+                <span class="text-slate-500">DIR:</span>
+                <span class="font-mono text-slate-900">{{ group.folder }}</span>
+              </span>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      {# Actions #}
+      {% if group %}
+      <div class="flex flex-col sm:flex-row gap-3">
+        <a href="{{ url_for('user.custom_product', group_slug=group.slug) }}"
+           class="btn-amber px-5 py-3 flex items-center gap-3 shadow-sm">
+          <span class="w-10 h-10 rounded-2xl bg-white/60 border border-amber-400/30 flex items-center justify-center">
+            <i class="fa-solid fa-wand-magic-sparkles text-amber-700"></i>
+          </span>
+          <div class="text-sm font-bold leading-5">
+            ساخت محصول سفارشی
+            <span class="block text-xs font-normal opacity-80">در {{ group.label }}</span>
+          </div>
+        </a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {# =========================
+      Help / Info
+     ========================= #}
+  <div class="info-box p-4 mb-6 flex items-start gap-3 text-indigo-950">
+    <i class="fa-solid fa-circle-info mt-1 text-indigo-700"></i>
+    <div>
+      <div class="font-extrabold text-sm mb-1">راهنمای انتخاب</div>
+      <div class="text-xs leading-6 text-indigo-900/80">
+        با انتخاب هر زیرشاخه، سیستم وارد پوشهٔ مربوطه می‌شود و لیست فایل‌های BOM و مدل‌های طراحی‌شده را فراخوانی می‌کند.
+      </div>
+    </div>
+  </div>
+
+  {# =========================
+      Empty state
+     ========================= #}
+  {% if not subcategories %}
+    <div class="empty-box py-20 px-6 text-center">
+      <div class="w-16 h-16 bg-white/70 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-md border border-slate-300/60">
+        <i class="fa-solid fa-folder-open text-3xl text-slate-500"></i>
+      </div>
+      <h3 class="text-lg font-black text-slate-900">هیچ زیرمجموعه‌ای یافت نشد</h3>
+      <p class="text-slate-700 text-sm mt-2">
+        پوشه‌ای در مسیر
+        <span class="font-mono bg-white/70 px-2 py-0.5 rounded text-slate-900 border border-slate-300/70">
+          data/product/{{ group.folder if group else '...' }}
+        </span>
+        پیدا نشد.
+      </p>
+
+      {% if group %}
+        <div class="mt-6">
+          <a href="{{ url_for('user.custom_product', group_slug=group.slug) }}"
+             class="btn-amber inline-flex items-center gap-2 px-4 py-2 text-xs">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            ساخت محصول سفارشی بدون کلاس
+          </a>
+        </div>
+      {% endif %}
+    </div>
+
+  {% else %}
+
+    {# =========================
+        Search row
+       ========================= #}
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+      <div class="text-sm text-slate-950 font-extrabold">
+        زیرشاخه‌های موجود
+        <span class="text-slate-700 text-xs font-normal">
+          ({{ subcategories|length }})
+        </span>
+      </div>
+
+      <div class="relative w-full md:w-96">
+        <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+          <i class="fa-solid fa-search text-slate-500"></i>
+        </div>
+        <input id="subcatSearchInput"
+               type="text"
+               placeholder="جستجو در نام/پوشه/توضیح..."
+               class="w-full input-soft rounded-2xl pr-9 pl-3 py-2.5 text-xs text-slate-950 placeholder-slate-600 shadow-sm">
+      </div>
+    </div>
+
+    {# =========================
+        List (minimal row cards)
+       ========================= #}
+    <div class="surface-strong p-4">
+      <div id="subcatList" class="grid grid-cols-1 gap-3">
+
+        {% for sub in subcategories %}
+          {% set desc = sub.description or "مشاهده مدل‌ها، لیست قطعات و نقشه‌های فنی مربوط به این دسته‌بندی." %}
+          {# داده‌ی سرچ آماده (برای سرعت) #}
+          <a href="{{ url_for('user.subcategory', group_slug=group.slug, subcategory_slug=sub.slug) }}"
+             class="row-card p-4"
+             data-search="{{ (sub.label ~ ' ' ~ sub.folder_name ~ ' ' ~ desc)|lower }}">
+            <div class="flex flex-col md:flex-row md:items-center gap-3">
+
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2 min-w-0">
+                  <div class="text-sm sm:text-[15px] font-black text-slate-950 truncate">
+                    {{ sub.label }}
+                  </div>
+                </div>
+
+                <div class="mt-1 text-xs text-slate-700/90 line-clamp-2">
+                  {{ desc }}
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between md:justify-end gap-3 md:gap-4">
+                <span class="chip text-[11px] text-slate-800">
+                  <span class="text-slate-600">DIR:</span>
+                  <span class="font-mono">{{ sub.folder_name }}</span>
+                </span>
+
+                <span class="w-9 h-9 rounded-2xl bg-white/70 border border-slate-300/70 flex items-center justify-center text-slate-800">
+                  <i class="fa-solid fa-chevron-left text-[11px]"></i>
+                </span>
+              </div>
+
+            </div>
+          </a>
+        {% endfor %}
+
+      </div>
+    </div>
+
+    {# No results #}
+    <div id="noSubcatResults" class="hidden text-center py-10 text-slate-700">
+      <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-white/70 border border-slate-300/70 mb-3 shadow-inner">
+        <i class="fa-solid fa-search text-xl text-slate-500"></i>
+      </div>
+      <div class="text-sm font-black text-slate-950">نتیجه‌ای یافت نشد</div>
+      <div class="text-xs mt-1 text-slate-700">عبارت دیگری را امتحان کنید.</div>
+    </div>
+
+  {% endif %}
+
+</div>
+
+<script>
+  // فیلتر سبک و سریع (بدون innerText)
+  document.addEventListener("DOMContentLoaded", function () {
+    const input = document.getElementById("subcatSearchInput");
+    const list = document.getElementById("subcatList");
+    const emptyMsg = document.getElementById("noSubcatResults");
+
+    if (!input || !list) return;
+
+    const rows = Array.from(list.querySelectorAll("[data-search]"));
+    let rafId = null;
+
+    function applyFilter() {
+      const q = (input.value || "").trim().toLowerCase();
+      let visible = 0;
+
+      for (const r of rows) {
+        const hay = r.getAttribute("data-search") || "";
+        const show = !q || hay.includes(q);
+        r.classList.toggle("hidden", !show);
+        if (show) visible++;
+      }
+
+      if (emptyMsg) emptyMsg.classList.toggle("hidden", visible !== 0);
+    }
+
+    input.addEventListener("input", () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(applyFilter);
+    });
+  });
+</script>
+
+{% endblock %}

@@ -1,0 +1,672 @@
+{% extends "base.html" %}
+{% block title %}برنامه‌ریزی محصول{% endblock %}
+
+{% block content %}
+{% set fp0 = draft_phase0 if draft_phase0 else {} %}
+{% set fp1 = draft_phase1 if draft_phase1 else {} %}
+{% set fp2 = draft_phase2 if draft_phase2 else {} %}
+
+<style>
+  @keyframes fadeInUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes fadeOut  { from{opacity:1;transform:translateY(0)} to{opacity:0;transform:translateY(-6px)} }
+  .row-in{animation:fadeInUp .22s ease-out both}
+  .row-out{animation:fadeOut .18s ease-in both}
+  .bump{animation:fadeInUp .18s ease-out both}
+  .toast{opacity:0;transform:translateY(8px);transition:opacity .18s ease,transform .18s ease}
+  .toast.show{opacity:1;transform:translateY(0)}
+</style>
+
+<div class="anim-fade-up space-y-6 pb-10">
+  <div id="toastArea" class="fixed bottom-6 left-6 z-50 space-y-2"></div>
+
+  <!-- Header -->
+  <div class="glass-card flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+    <div>
+      <div class="text-xl font-extrabold text-white">برنامه‌ریزی محصول</div>
+      <div class="text-sm text-slate-400 mt-1">
+        سفارش: <span class="font-mono text-yellow-300">{{ p.order_code }}</span>
+        • تحویل سفارش: <span class="font-mono text-slate-200" id="hdrOrderDelivery">{{ p.order_delivery_date if p.order_delivery_date else "—" }}</span>
+        <br class="hidden md:block">
+        محصول: <span class="text-slate-200 font-bold" id="hdrProductName">{{ p.product_name }}</span>
+        • کد: <span class="font-mono text-slate-200" id="hdrProductCode">{{ p.product_code }}</span>
+      </div>
+    </div>
+    <div class="flex gap-2">
+      <a class="btn-secondary" href="{{ url_for('control.order_detail', order_code=p.order_code) }}">
+        <i class="fa-solid fa-arrow-right"></i> بازگشت به سفارش
+      </a>
+    </div>
+  </div>
+
+  <!-- Late warning -->
+  <div id="lateCard"
+       class="glass-card border border-red-500 bg-red-500/10 {% if not schedule.late %}hidden{% endif %}">
+    <div class="font-bold text-red-300">
+      ⚠️ هشدار: مجموع زمان‌بندی تولید از «پایان محصول» عبور کرده است.
+    </div>
+    <div class="text-sm text-slate-300 mt-2">
+      پایان محصول: <span class="font-mono" id="lateEndDate">{{ schedule.end_date if schedule.end_date else "—" }}</span>
+      • پایان تخمینی تولید: <span class="font-mono" id="lateProdEnd">{{ schedule.prod_end if schedule.prod_end else "—" }}</span>
+    </div>
+  </div>
+
+  <!-- Summary cards -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div class="glass-card" id="cardQty">
+      <div class="text-xs text-slate-400">تعداد</div>
+      <div class="text-3xl font-extrabold text-white mt-1" id="sumQty">{{ p.qty }}</div>
+    </div>
+    <div class="glass-card" id="cardProdMin">
+      <div class="text-xs text-slate-400">زمان تولید (جمع)</div>
+      <div class="text-2xl font-extrabold text-white mt-1">
+        <span id="sumProdMin">{{ schedule.prod_total_min }}</span> دقیقه
+      </div>
+      <div class="text-xs text-slate-400 mt-1">
+        <span id="sumProdDays">{{ schedule.prod_work_days }}</span> روز کاری ({{ 480 }} دقیقه/روز)
+      </div>
+    </div>
+    <div class="glass-card" id="cardProdEnd">
+      <div class="text-xs text-slate-400">پایان تخمینی تولید</div>
+      <div class="text-2xl font-extrabold text-white mt-1" id="sumProdEnd">{{ schedule.prod_end if schedule.prod_end else "—" }}</div>
+      <div class="text-xs text-slate-400 mt-1">
+        شروع تولید: <span class="font-mono" id="sumProdStart">{{ schedule.prod_start if schedule.prod_start else "—" }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 0 -->
+  <div class="glass-card">
+    <div class="flex items-center justify-between mb-4">
+      <div class="font-extrabold text-white">فاز 0: اطلاعات پایه محصول</div>
+      <div class="text-xs text-slate-400">
+        تحویل سفارش: <span class="font-mono text-slate-200">{{ p.order_delivery_date if p.order_delivery_date else "—" }}</span>
+      </div>
+    </div>
+
+    <form id="phase0Form"
+          class="js-ajax-form"
+          data-kind="phase0"
+          method="post"
+          action="{{ url_for('control.product_phase0', product_id=p.id) }}"
+          class="grid grid-cols-1 md:grid-cols-6 gap-4"
+          novalidate>
+
+      <div class="md:col-span-2">
+        <label class="text-xs text-slate-400">نام محصول *</label>
+        <input name="product_name" value="{{ fp0.get('product_name', p.product_name) }}" required
+               class="w-full mt-1 bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-blue-500">
+      </div>
+
+      <div>
+        <label class="text-xs text-slate-400">کد محصول *</label>
+        <input name="product_code" value="{{ fp0.get('product_code', p.product_code) }}" required
+               class="w-full mt-1 bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-blue-500">
+      </div>
+
+      <div>
+        <label class="text-xs text-slate-400">تعداد *</label>
+        <input type="number" min="1" name="qty" value="{{ fp0.get('qty', p.qty) }}" required
+               class="w-full mt-1 bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-blue-500">
+      </div>
+
+      <div>
+        <label class="text-xs text-slate-400">تاریخ شروع *</label>
+        <input type="date" name="start_date" id="p0_start"
+               value="{{ fp0.get('start_date', p.start_date) }}" required
+               class="w-full mt-1 bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-blue-500">
+      </div>
+
+      <div>
+        <label class="text-xs text-slate-400">پایان محصول *</label>
+        <input type="date" name="end_date" id="p0_end"
+               value="{{ fp0.get('end_date', p.end_date) }}"
+               {% if p.order_delivery_date %}max="{{ p.order_delivery_date }}"{% endif %}
+               required
+               class="w-full mt-1 bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-blue-500">
+        <div class="text-[11px] text-slate-500 mt-1">پایان محصول نباید بعد از تحویل سفارش باشد.</div>
+      </div>
+
+      <div class="md:col-span-2">
+        <label class="text-xs text-slate-400">مدت (روز)</label>
+        <input type="number" min="0" name="duration_days" id="p0_dur"
+               value="{{ fp0.get('duration_days', p.duration_days) }}"
+               class="w-full mt-1 bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-blue-500">
+        <div class="text-[11px] text-slate-500 mt-1">یکی از «پایان» یا «مدت» کافی است؛ دیگری محاسبه می‌شود.</div>
+      </div>
+
+      <div class="md:col-span-6 flex gap-2 mt-2">
+        <button class="btn-primary" type="submit"><i class="fa-solid fa-floppy-disk"></i> ذخیره فاز 0 (بدون رفرش)</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Phase 1 -->
+  <div class="glass-card">
+    <div class="font-extrabold text-white mb-3">فاز 1: طراحی و قیمت‌گذاری</div>
+    <form id="phase1Form"
+          class="js-ajax-form"
+          data-kind="phase1"
+          method="post"
+          action="{{ url_for('control.product_phase1', product_id=p.id) }}"
+          class="grid grid-cols-1 md:grid-cols-4 gap-4" novalidate>
+      <div>
+        <label class="text-xs text-slate-400">تاریخ ورود *</label>
+        <input type="date" name="phase1_start" value="{{ fp1.get('phase1_start', schedule.phase1_start) }}" required
+               class="w-full mt-1 bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-blue-500">
+      </div>
+      <div>
+        <label class="text-xs text-slate-400">مدت (روز) *</label>
+        <input type="number" step="0.5" min="0" name="phase1_days" value="{{ fp1.get('phase1_days', schedule.phase1_days) }}" required
+               class="w-full mt-1 bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-blue-500">
+      </div>
+      <div class="bg-slate-900/50 border border-slate-700 rounded-xl p-3">
+        <div class="text-xs text-slate-400">تاریخ خروجی تخمینی</div>
+        <div class="font-mono text-slate-200 mt-1" id="phase1_end_text">{{ schedule.phase1_end if schedule.phase1_end else "—" }}</div>
+      </div>
+      <div class="flex items-end">
+        <button class="btn-primary w-full" type="submit"><i class="fa-solid fa-floppy-disk"></i> ذخیره فاز 1 (بدون رفرش)</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Phase 2 -->
+  <div class="glass-card">
+    <div class="font-extrabold text-white mb-3">فاز 2: خرید و تامین مواد اولیه</div>
+    <form id="phase2Form"
+          class="js-ajax-form"
+          data-kind="phase2"
+          method="post"
+          action="{{ url_for('control.product_phase2', product_id=p.id) }}"
+          class="grid grid-cols-1 md:grid-cols-4 gap-4" novalidate>
+      <div>
+        <label class="text-xs text-slate-400">تاریخ ورود *</label>
+        <input type="date" name="phase2_start" value="{{ fp2.get('phase2_start', schedule.phase2_start) }}" required
+               class="w-full mt-1 bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-blue-500">
+      </div>
+      <div>
+        <label class="text-xs text-slate-400">مدت (روز) *</label>
+        <input type="number" step="0.5" min="0" name="phase2_days" value="{{ fp2.get('phase2_days', schedule.phase2_days) }}" required
+               class="w-full mt-1 bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 focus:outline-none focus:border-blue-500">
+      </div>
+      <div class="bg-slate-900/50 border border-slate-700 rounded-xl p-3">
+        <div class="text-xs text-slate-400">تاریخ خروجی تخمینی</div>
+        <div class="font-mono text-slate-200 mt-1" id="phase2_end_text">{{ schedule.phase2_end if schedule.phase2_end else "—" }}</div>
+      </div>
+      <div class="flex items-end">
+        <button class="btn-primary w-full" type="submit"><i class="fa-solid fa-floppy-disk"></i> ذخیره فاز 2 (بدون رفرش)</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Phase 3 -->
+  <div class="glass-card">
+    <div class="font-extrabold text-white mb-4">فاز 3: تولید (زیر‌فازها)</div>
+
+    <div class="space-y-6">
+      {% for blk in phase_blocks %}
+        {% set ph = schedule.by_phase[blk.phase_code] %}
+        {% set ph_items = ph["items"] if ph and "items" in ph else [] %}
+
+        <div class="bg-slate-900/40 border border-slate-700 rounded-2xl p-4" data-phase-wrap="{{ blk.phase_code }}">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div>
+              <div class="font-extrabold text-white">
+                فاز {{ blk.phase_code }}: {{ blk.title }}
+              </div>
+              <div class="text-xs text-slate-400 mt-1">
+                جمع زمان این فاز:
+                <span class="text-slate-200" id="phase_total_{{ blk.phase_code }}">{{ (ph["total_min"] if ph else 0)|round(2) }}</span>
+                دقیقه ( <span id="phase_days_{{ blk.phase_code }}">{{ (ph["work_days"] if ph else 0) }}</span> روز کاری )
+              </div>
+            </div>
+
+            {% if blk.phase_code == '34' %}
+              <form class="js-prod-action" data-kind="galv"
+                    method="post" action="{{ url_for('control.galv_toggle', product_id=p.id) }}">
+                <input type="hidden" name="enabled" id="galv_enabled" value="{{ 0 if galv_on else 1 }}">
+                <button class="btn-primary" type="submit" id="galv_btn">
+                  {% if galv_on %}
+                    <i class="fa-solid fa-toggle-on"></i> <span id="galv_txt">گالوانیزه فعال است (کلیک = خاموش)</span>
+                  {% else %}
+                    <i class="fa-solid fa-toggle-off"></i> <span id="galv_txt">گالوانیزه غیرفعال است (کلیک = روشن)</span>
+                  {% endif %}
+                </button>
+              </form>
+            {% endif %}
+          </div>
+
+          {% if blk.phase_code != '34' %}
+          <form class="js-prod-action" data-kind="add" data-phase="{{ blk.phase_code }}"
+                method="post" action="{{ url_for('control.prod_add', product_id=p.id) }}"
+                class="grid grid-cols-1 md:grid-cols-5 gap-3 mt-4">
+            <input type="hidden" name="phase_code" value="{{ blk.phase_code }}">
+
+            {% if blk.needs_dataset %}
+              <div class="md:col-span-2">
+                <label class="text-xs text-slate-400">زیرکتگوری (دیتاست) *</label>
+                <select name="dataset_id"
+                        class="w-full mt-1 bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200"
+                        onchange="loadOps('{{ blk.phase_code }}', this.value)">
+                  <option value="">انتخاب کن...</option>
+                  {% for ds in blk.datasets %}
+                    <option value="{{ ds.id }}">{{ ds.name }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="md:col-span-2">
+                <label class="text-xs text-slate-400">عملیات *</label>
+                <select name="operation_id" id="ops_{{ blk.phase_code }}"
+                        class="w-full mt-1 bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200">
+                  <option value="">ابتدا زیرکتگوری را انتخاب کن</option>
+                </select>
+              </div>
+            {% else %}
+              <div class="md:col-span-4">
+                <label class="text-xs text-slate-400">عملیات *</label>
+                <select name="operation_id" id="ops_{{ blk.phase_code }}"
+                        class="w-full mt-1 bg-slate-900/70 border border-slate-700 rounded-xl px-3 py-2 text-slate-200">
+                  <option value="">در حال بارگذاری...</option>
+                </select>
+              </div>
+            {% endif %}
+
+            <div class="flex items-end">
+              <button class="btn-primary w-full" type="submit">
+                <i class="fa-solid fa-plus"></i> افزودن (بدون رفرش)
+              </button>
+            </div>
+          </form>
+          {% endif %}
+
+          <div class="mt-4 overflow-x-auto nice-scroll">
+            <table class="w-full text-sm text-right">
+              <thead class="bg-slate-900/80 text-slate-300 text-xs">
+                <tr>
+                  <th class="p-3">ترتیب</th>
+                  <th class="p-3">عملیات</th>
+                  <th class="p-3">شرح</th>
+                  <th class="p-3">دیتاست</th>
+                  <th class="p-3">زمان/واحد (min)</th>
+                  <th class="p-3">زمان کل (min) × تعداد</th>
+                  <th class="p-3">اپراتور</th>
+                  <th class="p-3">کنترل</th>
+                </tr>
+              </thead>
+
+              <tbody id="phase_tbody_{{ blk.phase_code }}">
+                {% for it in ph_items %}
+                <tr class="border-b border-slate-800 hover:bg-slate-800/40" data-item-row="{{ it.id }}">
+                  <td class="p-3 font-mono text-slate-200">{{ it.seq }}</td>
+                  <td class="p-3 text-white font-bold">{{ it.op_name }}</td>
+                  <td class="p-3 text-slate-300 text-xs">{{ it.op_desc }}</td>
+                  <td class="p-3 text-slate-300 text-xs">{{ it.dataset_name if it.dataset_name else "—" }}</td>
+                  <td class="p-3 text-slate-300">{{ it.duration_min|round(2) }}</td>
+                  <td class="p-3 text-slate-200 font-bold">{{ it.duration_min_total|round(2) }}</td>
+                  <td class="p-3 text-slate-300">{{ it.operators_count }}</td>
+                  <td class="p-3">
+                    <div class="flex gap-2">
+
+                      <form class="js-prod-action" data-kind="move"
+                            method="post"
+                            action="{{ url_for('control.prod_move', product_id=p.id, item_id=it.id) }}">
+                        <input type="hidden" name="direction" value="up">
+                        <button class="btn-secondary !py-1.5 !px-3 text-xs" type="submit">↑</button>
+                      </form>
+
+                      <form class="js-prod-action" data-kind="move"
+                            method="post"
+                            action="{{ url_for('control.prod_move', product_id=p.id, item_id=it.id) }}">
+                        <input type="hidden" name="direction" value="down">
+                        <button class="btn-secondary !py-1.5 !px-3 text-xs" type="submit">↓</button>
+                      </form>
+
+                      <form class="js-prod-action" data-kind="delete" data-confirm="حذف شود؟"
+                            method="post"
+                            action="{{ url_for('control.prod_delete', product_id=p.id, item_id=it.id) }}">
+                        <button class="btn-secondary !py-1.5 !px-3 text-xs" type="submit">حذف</button>
+                      </form>
+
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+
+                {% if not ph_items %}
+                <tr id="phase_empty_{{ blk.phase_code }}">
+                  <td colspan="8" class="p-4 text-center text-slate-500">موردی اضافه نشده.</td>
+                </tr>
+                {% endif %}
+              </tbody>
+
+            </table>
+          </div>
+
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<script>
+  // ---------- Toast ----------
+  function showToast(msg, type="info"){
+    const area = document.getElementById("toastArea");
+    if(!area) return;
+    const box = document.createElement("div");
+    box.className = "toast glass-card border border-slate-700 bg-slate-900/70 text-slate-200 text-sm px-4 py-3";
+    if(type==="success") box.className += " border-emerald-500/60";
+    if(type==="danger")  box.className += " border-red-500/60";
+    if(type==="warn")    box.className += " border-yellow-500/60";
+    box.innerHTML = `<div class="flex items-start gap-2">
+      <div class="mt-0.5">${type==="success"?"✅":type==="danger"?"⛔":type==="warn"?"⚠️":"ℹ️"}</div>
+      <div>${String(msg||"")}</div>
+    </div>`;
+    area.appendChild(box);
+    requestAnimationFrame(()=> box.classList.add("show"));
+    setTimeout(()=>{ box.classList.remove("show"); setTimeout(()=> box.remove(), 200); }, 2600);
+  }
+
+  function withAjax(url){
+    if(url.includes("ajax=1")) return url;
+    return url.includes("?") ? (url + "&ajax=1") : (url + "?ajax=1");
+  }
+  function fmt2(x){
+    const n = Number(x || 0);
+    return (isFinite(n) ? n : 0).toFixed(2);
+  }
+  function esc(s){
+    return String(s ?? "").replace(/[&<>"']/g, (m)=>({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+    }[m]));
+  }
+  function bump(id){
+    const el = document.getElementById(id);
+    if(!el) return;
+    el.classList.remove("bump");
+    void el.offsetWidth;
+    el.classList.add("bump");
+    setTimeout(()=> el.classList.remove("bump"), 220);
+  }
+
+  // ---------- Operations dropdown ----------
+  async function loadOps(phaseCode, datasetId){
+    const sel = document.getElementById("ops_" + phaseCode);
+    if(!sel) return;
+
+    sel.innerHTML = `<option value="">در حال بارگذاری...</option>`;
+    const url = datasetId
+      ? `{{ url_for('control.api_operations') }}?dataset_id=${datasetId}`
+      : `{{ url_for('control.api_operations') }}?phase_code=${phaseCode}`;
+
+    const res = await fetch(url);
+    const data = await res.json();
+    const ops = (data && data.ops) ? data.ops : [];
+
+    if(ops.length === 0){
+      sel.innerHTML = `<option value="">عملیاتی موجود نیست (از کتابخانه اضافه کن)</option>`;
+      return;
+    }
+
+    sel.innerHTML = `<option value="">انتخاب کن...</option>` + ops.map(o => {
+      const label = `${o.op_name} — ${Number(o.duration_min).toFixed(2)}min — اپراتور:${o.operators_count}`;
+      return `<option value="${o.id}">${esc(label)}</option>`;
+    }).join("");
+  }
+
+  const singlePhases = ["32","33","35","37"];
+  singlePhases.forEach(pc => loadOps(pc, ""));
+
+  // ---------- Phase0 sync ----------
+  function daysBetween(a,b){
+    const da = new Date(a), db = new Date(b);
+    const diff = Math.floor((db - da) / (1000*60*60*24));
+    return isNaN(diff) ? "" : diff;
+  }
+  function addDays(a, days){
+    const da = new Date(a);
+    da.setDate(da.getDate() + Number(days||0));
+    const y = da.getFullYear();
+    const m = String(da.getMonth()+1).padStart(2,'0');
+    const d = String(da.getDate()).padStart(2,'0');
+    return `${y}-${m}-${d}`;
+  }
+
+  const orderDelivery = "{{ p.order_delivery_date if p.order_delivery_date else '' }}";
+  const s0 = document.getElementById("p0_start");
+  const e0 = document.getElementById("p0_end");
+  const u0 = document.getElementById("p0_dur");
+  const f0 = document.getElementById("phase0Form");
+
+  function clampEndToOrder(){
+    if(!orderDelivery) return;
+    if(e0 && e0.value && e0.value > orderDelivery) e0.value = orderDelivery;
+    if(e0) e0.max = orderDelivery;
+  }
+  function syncFromDur(){
+    if(s0 && e0 && u0 && s0.value && u0.value !== ""){
+      e0.value = addDays(s0.value, u0.value);
+      clampEndToOrder();
+    }
+  }
+  function syncFromEnd(){
+    if(s0 && e0 && u0 && s0.value && e0.value){
+      clampEndToOrder();
+      u0.value = daysBetween(s0.value, e0.value);
+    }
+  }
+  if(u0) u0.addEventListener("input", syncFromDur);
+  if(e0) e0.addEventListener("change", syncFromEnd);
+  if(s0){
+    s0.addEventListener("change", ()=>{
+      if(e0 && e0.value) syncFromEnd();
+      else if(u0 && u0.value !== "") syncFromDur();
+    });
+  }
+  clampEndToOrder();
+
+  if(f0){
+    f0.addEventListener("submit", (ev)=>{
+      if(orderDelivery && e0 && e0.value && e0.value > orderDelivery){
+        ev.preventDefault();
+        alert("پایان محصول نباید بعد از تحویل سفارش باشد.");
+      }
+      if(s0 && e0 && s0.value && e0.value && e0.value < s0.value){
+        ev.preventDefault();
+        alert("پایان محصول نمی‌تواند قبل از تاریخ شروع باشد.");
+      }
+    });
+  }
+
+  // ---------- Render phase rows ----------
+  function renderRows(phaseCode, items){
+    const tbody = document.getElementById("phase_tbody_" + phaseCode);
+    if(!tbody) return;
+
+    tbody.innerHTML = "";
+    if(!items || items.length === 0){
+      const tr = document.createElement("tr");
+      tr.id = "phase_empty_" + phaseCode;
+      tr.innerHTML = `<td colspan="8" class="p-4 text-center text-slate-500">موردی اضافه نشده.</td>`;
+      tbody.appendChild(tr);
+      return;
+    }
+
+    items.forEach(it=>{
+      const tr = document.createElement("tr");
+      tr.className = "border-b border-slate-800 hover:bg-slate-800/40 row-in";
+      tr.setAttribute("data-item-row", it.id);
+
+      const dsName = it.dataset_name ? it.dataset_name : "—";
+
+      tr.innerHTML = `
+        <td class="p-3 font-mono text-slate-200">${esc(it.seq)}</td>
+        <td class="p-3 text-white font-bold">${esc(it.op_name)}</td>
+        <td class="p-3 text-slate-300 text-xs">${esc(it.op_desc)}</td>
+        <td class="p-3 text-slate-300 text-xs">${esc(dsName)}</td>
+        <td class="p-3 text-slate-300">${fmt2(it.duration_min)}</td>
+        <td class="p-3 text-slate-200 font-bold">${fmt2(it.duration_min_total)}</td>
+        <td class="p-3 text-slate-300">${esc(it.operators_count)}</td>
+        <td class="p-3">
+          <div class="flex gap-2">
+            <form class="js-prod-action" data-kind="move" method="post"
+                  action="{{ url_for('control.prod_move', product_id=p.id, item_id=999999) }}".replace("999999", String(it.id))>
+              <input type="hidden" name="direction" value="up">
+              <button class="btn-secondary !py-1.5 !px-3 text-xs" type="submit">↑</button>
+            </form>
+
+            <form class="js-prod-action" data-kind="move" method="post"
+                  action="{{ url_for('control.prod_move', product_id=p.id, item_id=999999) }}".replace("999999", String(it.id))>
+              <input type="hidden" name="direction" value="down">
+              <button class="btn-secondary !py-1.5 !px-3 text-xs" type="submit">↓</button>
+            </form>
+
+            <form class="js-prod-action" data-kind="delete" data-confirm="حذف شود؟" method="post"
+                  action="{{ url_for('control.prod_delete', product_id=p.id, item_id=999999) }}".replace("999999", String(it.id))>
+              <button class="btn-secondary !py-1.5 !px-3 text-xs" type="submit">حذف</button>
+            </form>
+          </div>
+        </td>
+      `;
+      tbody.appendChild(tr);
+      setTimeout(()=> tr.classList.remove("row-in"), 300);
+    });
+  }
+
+  function applyAll(product, schedule){
+    if(product){
+      if(product.product_name) document.getElementById("hdrProductName").textContent = product.product_name;
+      if(product.product_code) document.getElementById("hdrProductCode").textContent = product.product_code;
+      if(product.qty != null){
+        document.getElementById("sumQty").textContent = product.qty;
+        bump("cardQty");
+      }
+    }
+
+    if(!schedule) return;
+
+    // summary
+    document.getElementById("sumProdMin").textContent = fmt2(schedule.prod_total_min);
+    document.getElementById("sumProdDays").textContent = String(schedule.prod_work_days ?? 0);
+    document.getElementById("sumProdEnd").textContent = schedule.prod_end || "—";
+    document.getElementById("sumProdStart").textContent = schedule.prod_start || "—";
+    bump("cardProdMin"); bump("cardProdEnd");
+
+    // phase1/phase2 end cards
+    if(document.getElementById("phase1_end_text")) document.getElementById("phase1_end_text").textContent = schedule.phase1_end || "—";
+    if(document.getElementById("phase2_end_text")) document.getElementById("phase2_end_text").textContent = schedule.phase2_end || "—";
+
+    // late
+    const lateCard = document.getElementById("lateCard");
+    if(schedule.late){
+      lateCard.classList.remove("hidden");
+      document.getElementById("lateEndDate").textContent = schedule.end_date || "—";
+      document.getElementById("lateProdEnd").textContent = schedule.prod_end || "—";
+    }else{
+      lateCard.classList.add("hidden");
+    }
+
+    // by_phase tables + totals
+    const by = schedule.by_phase || {};
+    Object.keys(by).forEach(pc=>{
+      const ph = by[pc] || {};
+      const t = document.getElementById("phase_total_" + pc);
+      const d = document.getElementById("phase_days_" + pc);
+      if(t) t.textContent = fmt2(ph.total_min);
+      if(d) d.textContent = String(ph.work_days ?? 0);
+      renderRows(pc, ph.items || []);
+    });
+
+    // galvanize button state
+    if(by["34"]){
+      const on = (by["34"].items || []).length > 0;
+      const enabled = document.getElementById("galv_enabled");
+      const btn = document.getElementById("galv_btn");
+      if(enabled && btn){
+        if(on){
+          enabled.value = "0";
+          btn.innerHTML = `<i class="fa-solid fa-toggle-on"></i> <span id="galv_txt">گالوانیزه فعال است (کلیک = خاموش)</span>`;
+        }else{
+          enabled.value = "1";
+          btn.innerHTML = `<i class="fa-solid fa-toggle-off"></i> <span id="galv_txt">گالوانیزه غیرفعال است (کلیک = روشن)</span>`;
+        }
+      }
+    }
+  }
+
+  async function postFormAjax(form){
+    const fd = new FormData(form);
+    const url = withAjax(form.action);
+    const res = await fetch(url, {
+      method: "POST",
+      body: fd,
+      headers: { "X-Requested-With": "fetch" }
+    });
+    let data = null;
+    try { data = await res.json(); } catch(e){ data = null; }
+    return { res, data };
+  }
+
+  // ---------- Intercept ALL forms (phase0/1/2 + prod actions) ----------
+  document.addEventListener("submit", async (ev)=>{
+    const form = ev.target;
+
+    const isAjaxForm = form.classList.contains("js-ajax-form");
+    const isProdAction = form.classList.contains("js-prod-action");
+    if(!isAjaxForm && !isProdAction) return;
+
+    ev.preventDefault();
+
+    // confirm delete
+    if(isProdAction && form.getAttribute("data-kind")==="delete"){
+      const msg = form.getAttribute("data-confirm") || "حذف شود؟";
+      if(!confirm(msg)) return;
+      const tr = form.closest("tr[data-item-row]");
+      if(tr) tr.classList.add("row-out");
+    }
+
+    // basic add validation
+    if(isProdAction && form.getAttribute("data-kind")==="add"){
+      const op = form.querySelector("[name=operation_id]");
+      if(!op || !op.value){
+        showToast("عملیات را انتخاب کن.", "warn");
+        return;
+      }
+    }
+
+    // disable submit button briefly
+    const btn = form.querySelector("button[type=submit]");
+    const oldText = btn ? btn.innerHTML : null;
+    if(btn){ btn.disabled = true; btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> در حال ثبت...`; }
+
+    try{
+      const { res, data } = await postFormAjax(form);
+
+      if(!data || data.ok !== true){
+        const msg = (data && (data.msg || data.error)) ? (data.msg || data.error) : "خطای نامشخص";
+        showToast(msg, "danger");
+
+        // undo fade-out if delete failed
+        if(isProdAction && form.getAttribute("data-kind")==="delete"){
+          const tr = form.closest("tr[data-item-row]");
+          if(tr) tr.classList.remove("row-out");
+        }
+        return;
+      }
+
+      showToast(data.msg || "انجام شد.", "success");
+      applyAll(data.product, data.schedule);
+
+      // reset only operation select after add
+      if(isProdAction && form.getAttribute("data-kind")==="add"){
+        const opSel = form.querySelector("[name=operation_id]");
+        if(opSel) opSel.value = "";
+      }
+
+    }catch(err){
+      showToast("خطا در ارتباط/پردازش: " + err, "danger");
+    }finally{
+      if(btn){ btn.disabled = false; btn.innerHTML = oldText; }
+    }
+  });
+</script>
+{% endblock %}

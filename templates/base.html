@@ -1,0 +1,504 @@
+{# templates/base.html #}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-logo="white">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}سامانه رام نور{% endblock %}</title>
+
+  <script src="{{ url_for('static', filename='js/tailwind-4.1.18.js') }}"></script>
+  <script>
+    tailwind.config = {
+      content: ['./templates/**/*.html', './templates/**/**/*.html'],
+      theme: { extend: {} }
+    }
+  </script>
+
+  {# ✅ Numeric input formatting (thousands separators) #}
+  <script defer src="{{ url_for('static', filename='js/numfmt.js') }}"></script>
+
+  {# ✅ Font Awesome Local (Correct) #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='img/fontawesome/css/all.min.css') }}">
+
+  {# ✅ Optional: preload common fonts (same-origin) #}
+  <link rel="preload" as="font" type="font/woff2" crossorigin
+        href="{{ url_for('static', filename='img/fontawesome/webfonts/fa-solid-900.woff2') }}">
+  <link rel="preload" as="font" type="font/woff2" crossorigin
+        href="{{ url_for('static', filename='img/fontawesome/webfonts/fa-regular-400.woff2') }}">
+  <link rel="preload" as="font" type="font/woff2" crossorigin
+        href="{{ url_for('static', filename='img/fontawesome/webfonts/fa-brands-400.woff2') }}">
+
+  <link href="{{ url_for('static', filename='css/vazirmatn-local.css') }}" rel="stylesheet" type="text/css" />
+  <link href="{{ url_for('static', filename='css/inter-local.css') }}" rel="stylesheet">
+
+  {% block head_extra %}{% endblock %}
+
+  <style>
+    *{ box-sizing: border-box; }
+
+    :root{
+      --ink-0:#0f172a; --ink-1:#334155; --muted:#64748b;
+      --accent:#4f46e5;
+
+      --stroke: rgba(15, 23, 42, 0.12);
+      --stroke-soft: rgba(15, 23, 42, 0.07);
+
+      --shadow-sm: 0 10px 30px -22px rgba(2, 6, 23, 0.22);
+      --shadow-md: 0 18px 50px -30px rgba(2, 6, 23, 0.30);
+
+      --hdr-a: rgba(226, 232, 240, 0.82);
+      --hdr-b: rgba(203, 213, 225, 0.76);
+      --hdr-border: rgba(15, 23, 42, 0.14);
+
+      --dock-btn-size: 40px;
+      --dock-icon-size: 18px;
+
+      --hdr-max: 1280px;
+      --hdr-gutter: 32px;
+    }
+
+    @media (max-width: 420px){
+      :root{
+        --dock-btn-size: 36px;
+        --dock-icon-size: 16px;
+        --hdr-gutter: 24px;
+      }
+    }
+
+    body{
+      font-family:'Vazirmatn',sans-serif;
+      color:var(--ink-1);
+      min-height:100vh;
+      display:flex;
+      flex-direction:column;
+      overflow-x:hidden;
+      margin:0;
+      background:#f8fafc;
+    }
+
+    /* Background Image */
+    .fluid-bg{
+      position:fixed;
+      inset:0;
+      z-index:-10;
+      overflow:hidden;
+      background-image: url("{{ url_for('static', filename='img/bck.jpg') }}");
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-color: #f8fafc;
+      transform: translateZ(0);
+    }
+    @media (min-width: 1024px){ .fluid-bg{ background-attachment: fixed; } }
+    @media (max-width: 1023px){ .fluid-bg{ background-attachment: scroll; } }
+
+    .fluid-bg::after{
+      content:"";
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      background:
+        radial-gradient(120% 80% at 50% 0%,
+          rgba(255,255,255,0.68) 0%,
+          rgba(255,255,255,0.26) 55%,
+          rgba(255,255,255,0.12) 100%),
+        linear-gradient(180deg,
+          rgba(248,250,252,0.72) 0%,
+          rgba(248,250,252,0.55) 55%,
+          rgba(248,250,252,0.70) 100%);
+    }
+
+    /* Header */
+    .header-glass{
+      height:78px;
+      background: linear-gradient(180deg, var(--hdr-a), var(--hdr-b));
+      border-bottom: 1px solid var(--hdr-border);
+      position:sticky;
+      top:0;
+      z-index:50;
+      box-shadow: var(--shadow-sm);
+      overflow:hidden;
+      padding: 0;
+    }
+
+    .header-inner{
+      width: min(var(--hdr-max), calc(100% - var(--hdr-gutter)));
+      margin-inline: auto;
+      height:78px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:14px;
+      position:relative;
+    }
+
+    .header-glass::after{
+      content:"";
+      position:absolute;
+      left:22px; right:22px; bottom:0;
+      height:2px;
+      background: linear-gradient(90deg, transparent, rgba(79,70,229,.55), transparent);
+      opacity:.9;
+      pointer-events:none;
+    }
+
+    @supports ((-webkit-backdrop-filter: blur(10px)) or (backdrop-filter: blur(10px))){
+      @media (min-width:1024px){
+        .header-glass{ backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+      }
+    }
+
+    /* Logo */
+    .logo-container{
+      display:inline-flex;
+      align-items:center;
+      padding: 0;
+      margin: 0;
+      line-height: 0;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      border-radius: 0;
+      transform: translateZ(0);
+      flex: 0 0 auto;
+      flex-shrink: 0;
+    }
+
+    .logo-img{
+      height: 38px;
+      width: auto;
+      object-fit: contain;
+      opacity: .95;
+      transition: opacity .15s ease, transform .15s ease, filter .15s ease;
+      image-rendering: -webkit-optimize-contrast;
+      filter: brightness(0) invert(1);
+    }
+    .logo-container:hover .logo-img{
+      opacity: 1;
+      transform: translateY(-1px);
+    }
+    html[data-logo="black"] .logo-img{
+      filter: brightness(0);
+    }
+
+    /* Nav Dock */
+    .nav-dock-container{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .nav-dock{
+      background: rgba(255,255,255,0.62);
+      border:1px solid var(--stroke-soft);
+      padding:6px;
+      border-radius:16px;
+      display:flex;
+      gap:6px;
+      box-shadow:0 10px 30px -25px rgba(2,6,23,0.22);
+      transition:.16s ease;
+
+      flex-wrap: nowrap;
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .nav-dock::-webkit-scrollbar{ display:none; }
+
+    .dock-btn{
+      width: var(--dock-btn-size);
+      height: var(--dock-btn-size);
+      flex: 0 0 var(--dock-btn-size);
+      border-radius:12px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      color:var(--muted);
+      transition: transform .14s ease, background .14s ease, color .14s ease, border-color .14s ease;
+      border: 1px solid transparent;
+      font-size: 0;
+      line-height: 0;
+      text-decoration: none;
+    }
+    .dock-btn i{
+      font-size: var(--dock-icon-size);
+      line-height: 1;
+      display:block;
+    }
+    .dock-btn:hover{
+      background: rgba(15,23,42,0.06);
+      color: var(--ink-0);
+      transform: translateY(-1px);
+      border-color: rgba(15,23,42,0.08);
+    }
+    .dock-btn.active{
+      background: rgba(79,70,229,0.10);
+      color: rgba(79,70,229,0.95);
+      border-color: rgba(79,70,229,0.14);
+    }
+
+    /* Admin box */
+    .admin-box{
+      display:flex; align-items:center; gap:12px;
+      padding:6px 8px 6px 18px;
+      background: rgba(255,255,255,0.64);
+      border:1px solid var(--stroke-soft);
+      border-radius:14px;
+      height:50px;
+      transition:.16s ease;
+      box-shadow:0 10px 25px -25px rgba(2,6,23,0.20);
+      flex: 0 0 auto;
+      flex-shrink: 0;
+    }
+    .admin-box:hover{
+      background: rgba(255,255,255,0.80);
+      border-color: var(--stroke);
+      transform: translateY(-1px);
+    }
+    .admin-name-role{
+      display:flex; align-items:center; gap:12px;
+      padding-right:12px;
+      border-right:1px solid rgba(15,23,42,0.10);
+      margin-right:8px;
+    }
+    .admin-name-role .text-user{ color:var(--ink-0); }
+    .admin-name-role .text-role{ color:var(--muted); }
+
+    .admin-box a.logout-btn{
+      background-color:rgba(225,29,72,0.10);
+      color:rgba(225,29,72,0.88);
+      border:1px solid rgba(225,29,72,0.18);
+      transition:.14s ease;
+    }
+    .admin-box a.logout-btn:hover{
+      background-color:rgba(225,29,72,0.16);
+      color:rgba(190,18,60,0.98);
+      border-color:rgba(225,29,72,0.28);
+      transform:translateY(-1px);
+    }
+
+    main{
+      flex-grow:1;
+      width:100%;
+      padding:2.5rem 2rem;
+      position:relative;
+      z-index:1;
+    }
+
+    .footer-clean{
+      margin-top:auto;
+      width:100%;
+      padding:2rem 1rem 1.5rem;
+      text-align:center;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:8px;
+      border-top:1px solid rgba(15,23,42,0.06);
+      background:linear-gradient(to top, rgba(255,255,255,0.65), transparent);
+      position: relative;
+      z-index: 60;
+    }
+
+    @media (max-width:1024px){
+      .nav-dock-container{
+        position:fixed;
+        bottom:18px;
+        left:50%;
+        transform:translateX(-50%);
+        z-index:100;
+        width: min(520px, calc(100% - 28px));
+      }
+      .nav-dock{
+        padding:8px;
+        border-radius:22px;
+        background:rgba(248,250,252,0.90);
+        border:1px solid var(--stroke-soft);
+        box-shadow:var(--shadow-md);
+        justify-content: center;
+      }
+      .admin-name-role{ display:none; }
+      .admin-box{
+        padding:5px; gap:0;
+        border:none; background:transparent;
+        box-shadow:none; transform:none;
+      }
+      body{ padding-bottom:100px; }
+      main{ padding:2rem 1.25rem; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="fluid-bg"></div>
+
+  {% set _auth = (current_user.is_authenticated if current_user is defined else False) %}
+  {% set _username = (current_user.username if (_auth and current_user.username is defined) else session.get('user')) %}
+  {% set _role = (current_user.role if (_auth and current_user.role is defined) else session.get('role')) %}
+  {% set _active_role = (current_user.active_role if (_auth and current_user.active_role is defined) else _role) %}
+  {% set ep = (request.endpoint or '') %}
+
+  {% set can_user = (_auth and (current_user.has_role('user') if current_user.has_role is defined else (_active_role == 'user'))) or ((not _auth) and (_role == 'user')) %}
+  {% set can_admin = (_auth and (current_user.has_role('admin') if current_user.has_role is defined else (_active_role == 'admin'))) or ((not _auth) and (_role == 'admin')) %}
+  {% set can_pc = (_auth and (current_user.has_role('project_control') if current_user.has_role is defined else (_active_role == 'project_control'))) or ((not _auth) and (_role == 'project_control')) %}
+  {% set can_app_admin = (_auth and (current_user.has_role('app_admin') if current_user.has_role is defined else (_active_role == 'app_admin'))) or ((not _auth) and (_role == 'app_admin')) %}
+  {% set can_supervisor = (_auth and (current_user.has_role('supervisor') if current_user.has_role is defined else (_active_role == 'supervisor'))) or ((not _auth) and (_role == 'supervisor')) %}
+
+  <header class="header-glass">
+    <div class="header-inner">
+      <a href="/" class="logo-container" aria-label="Ramnoor Home">
+        <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Ramnoor" class="logo-img">
+      </a>
+
+      {% if _username %}
+      <div class="nav-dock-container">
+        <nav class="nav-dock">
+          {% if can_user %}
+        <a href="{{ url_for('user.dashboard') }}"
+           class="dock-btn {{ 'active' if ep.startswith('user.') else '' }}"
+           title="داشبورد">
+          <i class="fa-solid fa-grip"></i>
+        </a>
+
+        <a href="{{ url_for('archive.my_drafts') }}"
+           class="dock-btn"
+           title="درفت‌های من">
+          <i class="fa-solid fa-file-pen"></i>
+        </a>
+          {% endif %}
+
+          {% if can_pc %}
+            <a href="{{ url_for('control.home') }}"
+               class="dock-btn {{ 'active' if (ep == 'control.home' or (ep.startswith('control.') and 'home' in ep)) else '' }}"
+               title="کنترل پروژه">
+              <i class="fa-solid fa-clipboard-list"></i>
+            </a>
+
+            <a href="{{ url_for('control.ops_library') }}"
+               class="dock-btn {{ 'active' if (ep.startswith('control.') and ('ops' in ep or 'library' in ep)) else '' }}"
+               title="کتابخانه عملیات">
+              <i class="fa-solid fa-book-open"></i>
+            </a>
+          {% endif %}
+
+          {% if can_admin %}
+            <a href="{{ url_for('admin.admin_panel') }}"
+               class="dock-btn {{ 'active' if (ep.startswith('admin.') and ('panel' in ep or ep.endswith('.admin_panel'))) else '' }}"
+               title="پنل ادمین">
+              <i class="fa-solid fa-chart-pie"></i>
+            </a>
+
+            <a href="{{ url_for('admin.admin_logs') }}"
+               class="dock-btn {{ 'active' if (ep.startswith('admin.') and 'logs' in ep) else '' }}"
+               title="لاگ‌ها">
+              <i class="fa-solid fa-clock-rotate-left"></i>
+            </a>
+
+            <a href="#" class="dock-btn" title="تنظیمات">
+              <i class="fa-solid fa-gear"></i>
+            </a>
+          {% endif %}
+
+          {% if can_app_admin %}
+            <a href="{{ url_for('app_admin.dashboard') }}"
+               class="dock-btn {{ 'active' if ep == 'app_admin.dashboard' else '' }}"
+               title="اپ ادمین">
+              <i class="fa-solid fa-table"></i>
+            </a>
+
+            <a href="{{ url_for('app_admin.users_list') }}"
+               class="dock-btn {{ 'active' if (ep.startswith('app_admin.') and 'users' in ep) else '' }}"
+               title="کاربران">
+              <i class="fa-solid fa-users-gear"></i>
+            </a>
+          {% endif %}
+
+          {% if can_supervisor %}
+            <a href="{{ url_for('supervisor.dashboard') }}"
+               class="dock-btn {{ 'active' if ep.startswith('supervisor.') else '' }}"
+               title="داشبورد">
+              <i class="fa-solid fa-grip"></i>
+            </a>
+
+            <a href="{{ url_for('user.dashboard') }}"
+               class="dock-btn {{ 'active' if (ep.startswith('user.') or ep.startswith('archive.')) else '' }}"
+               title="ارشیو محصولات">
+              <i class="fa-solid fa-box-archive"></i>
+            </a>
+
+            <a href="{{ url_for('supervisor.supervisor_pricing.customers_list') }}"
+               class="dock-btn {{ 'active' if ep.startswith('supervisor.supervisor_pricing') else '' }}"
+               title="مشتری‌ها">
+              <i class="fa-solid fa-users"></i>
+            </a>
+          {% endif %}
+        </nav>
+      </div>
+      {% endif %}
+
+      {% block header_actions %}{% endblock %}
+
+      {% if _username %}
+      <div class="flex items-center">
+        <div class="admin-box">
+          <a href="{{ url_for('logout') }}"
+             class="logout-btn w-9 h-9 rounded-lg flex items-center justify-center transition-all shadow-sm"
+             title="خروج">
+            <i class="fa-solid fa-power-off text-sm"></i>
+          </a>
+
+          <div class="admin-name-role flex items-center gap-3 pr-3 mr-2">
+            <div class="flex flex-col items-end">
+              <span class="text-sm font-bold text-user">{{ _username }}</span>
+              <span class="text-[10px] text-role font-mono uppercase tracking-wider">
+                {{ (_active_role or '') | replace('_', ' ') }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="w-full px-4 mt-4">
+        <div class="max-w-[1280px] mx-auto space-y-2">
+          {% for cat, msg in messages %}
+            {% set _danger = (cat in ['danger','error']) %}
+            {% set _success = (cat in ['success']) %}
+            <div class="p-3 rounded-xl border bg-white/70 shadow-sm
+                        {{ 'border-rose-200 text-rose-800' if _danger else '' }}
+                        {{ 'border-emerald-200 text-emerald-800' if _success else '' }}
+                        {{ 'border-slate-200 text-slate-800' if (not _danger and not _success) else '' }}">
+              <div class="text-sm">{{ msg }}</div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer-clean" dir="ltr">
+    <p class="text-[12px] text-slate-500 font-bold tracking-[0.1em] font-en uppercase drop-shadow-sm select-none">
+      RAMNOOR LIGHTING INDUSTRIES &copy; 2026
+    </p>
+
+    <div class="flex flex-col items-center gap-1 opacity-60 hover:opacity-100 transition-opacity duration-300">
+      <span class="text-[10px] text-slate-400 font-en tracking-wider cursor-default">
+        - Omid Edalati -
+      </span>
+    </div>
+  </footer>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>
