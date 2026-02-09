@@ -1,199 +1,141 @@
-# 🏗️ Cost Pricing App - Clean Project Structure
+# Ramnoor (رامنور)
 
-## پروژه تمیز شده ✅
-
-### فایل‌های حفظ‌شده (Core):
-
-```
-✅ Core Application
-├── app.py                      # Flask app main entry
-├── core/                       # Core business logic
-│   ├── models.py              # SQLAlchemy ORM models (7 tables)
-│   ├── admin_service.py        # Dataset management (18 Excel files)
-│   ├── archive_service.py      # Archive recomputation & sync
-│   ├── custom_product_pricing.py # Pricing engine
-│   └── ...
-├── routes/                     # API routes
-├── templates/                  # HTML templates
-├── static/                     # CSS, JS, images
-├── data/                       # Excel datasets (18 files)
-└── instance/                   # SQLite database
-
-✅ Documentation
-├── DATABASE_RELATIONSHIPS.html  # Power BI-style schema diagram
-├── DATABASE_SCHEMA.html        # Interactive DB schema
-└── PRICE_SYNC_VERIFICATION.md  # Price sync test results
-```
-
-### فایل‌های حذف‌شده (Cleanup):
-
-```
-❌ Test Files
-- test_archive_api.py
-- test_archive_integration.py
-- test_custom_lines.py
-- test_price_sync.py
-- tmp_debug_recompute.py
-- validate_fixes.py
-
-❌ Legacy Scripts
-- tst.py, bot.py, streamlit_check_datasets.py
-
-❌ Old Notebooks
-- *.ipynb (all Jupyter notebooks)
-
-❌ CSV Dumps
-- laser_cut_spec_dump.csv
-- pipe_spec_dump.csv
-- sheet_spec_dump.csv
-
-❌ Legacy Databases
-- sales_crm_v2.db
-- sales_support.db
-
-❌ Build Artifacts & Cache
-- __pycache__/
-- .pytest_cache/
-- build/, dist/
-- node_modules/
-- tests/, tst/
-
-❌ Old Documentation
-- ARCHIVE_FEATURES.md
-- FIXES_COMPLETED.md
-- IMPLEMENTATION_SUMMARY.md
-- QUICK_START.md
-- (و ۶ فایل دیگر)
-```
+یک وب‌اپ نقش‌محور مبتنی بر **Flask + SQLite** برای **قیمت‌گذاری محصولات سفارشی (BOM)**، مدیریت دیتاست‌های قیمت در **Excel** و نگه‌داری **آرشیو قابل ردیابی** از قیمت/وزن/اقلام.
 
 ---
 
-## 🚀 شروع سریع
+## این پروژه چه کاری انجام می‌دهد؟
 
-### 1. نصب وابستگی‌ها
+- **مدیریت دیتاست‌های قیمت در Excel** (مواد و عملیات) و ثبت لاگ تغییرات
+- **موتور قیمت‌گذاری** برای BOM: محاسبه وزن، قیمت اقلام، سربار، آیتم‌های اضافی و…  
+- **آرشیو (Archive)** از BOMهای قیمت‌گذاری‌شده با امکان بروزرسانی قیمت پس از تغییر دیتاست
+- **گردش کار Supervisor** برای تایید BOM، اعمال Marginهای فروش و ثبت سفارش/صورتحساب مشتری
+- **ماژول کنترل پروژه/تولید** برای داشبورد و زمان‌بندی (PMO / Production Control)
+
+---
+
+## به چه درد می‌خورد؟
+
+این پروژه برای تیم‌هایی مناسب است که:
+- قیمت مواد/عملیات را در **فایل‌های Excel** نگه می‌دارند و می‌خواهند آن را به یک **پنل قابل مدیریت** تبدیل کنند.
+- نیاز دارند برای یک محصول سفارشی، از روی BOM به یک **قیمت نهایی قابل استناد** برسند.
+- می‌خواهند تغییرات قیمت در Excel، به شکل **کنترل‌شده** روی خروجی‌ها/آرشیوها اثر بگذارد (با لاگ و نسخه پشتیبان).
+- به نقش‌های جدا (User / Admin / Supervisor / Project Control) و پنل‌های مجزا نیاز دارند.
+
+---
+
+## نقش‌ها و پنل‌ها
+
+پس از ورود، کاربر بر اساس نقش فعال به یکی از پنل‌ها هدایت می‌شود:
+
+- `admin`: مدیریت دیتاست‌ها، ویرایش قیمت‌ها، لاگ تغییرات، مدیریت آرشیو
+- `user`: ساخت/ویرایش محصول سفارشی، مشاهده آرشیو، کار با BOM و پیوست‌ها
+- `supervisor`: بررسی و تایید BOM، قیمت‌گذاری مشتری (Margin)، ثبت سفارش مشتری
+- `project_control`: داشبورد کنترل پروژه/تولید و محاسبه زمان‌بندی
+- `app_admin`: پنل مدیریتی سطح بالا (در صورت فعال بودن)
+
+---
+
+## جریان کلی سیستم (High-level)
+
+1) ادمین دیتاست‌های Excel را از پنل ادمین به‌روزرسانی می‌کند.  
+2) سیستم از فایل‌ها **Backup** می‌گیرد و تغییرات را در لاگ ثبت می‌کند.  
+3) برای آیتم‌های تغییر کرده، آرشیوهای مرتبط **Recompute** می‌شوند (به‌صورت best-effort و غیرمسدودکننده).  
+4) کاربر BOM محصول سفارشی را می‌سازد/ویرایش می‌کند و موتور قیمت‌گذاری خروجی قیمت/وزن را تولید می‌کند.  
+5) Supervisor می‌تواند BOM را تایید کند و قیمت مخصوص مشتری را (Marginها) ثبت کند.
+
+---
+
+## شروع سریع (Local)
+
+### پیش‌نیازها
+- Python 3.10+ (این پروژه با Python 3.13 هم تست شده است)
+- (اختیاری) Node.js فقط برای توسعه Assetها (Tailwind/XLSX) — برای اجرای معمول لازم نیست
+
+### نصب وابستگی‌های پایتون
+> این مخزن فایل `requirements.txt` ندارد؛ بسته‌های رایج موردنیاز:
+
 ```bash
-pip install -r requirements.txt
+python3 -m venv .venv
+source .venv/bin/activate
+pip install Flask Flask-Login Flask-SQLAlchemy pandas openpyxl jdatetime
 ```
 
-### 2. راه‌اندازی Flask
+### اجرا
 ```bash
-python app.py
+export SECRET_KEY="change-me"
+export FLASK_DEBUG=1
+python3 app.py
 ```
 
-### 3. دسترسی به API
-```
-http://localhost:5000
-```
+سپس:
+- `http://127.0.0.1:5050/`
 
 ---
 
-## 📊 معماری سیستم
+## تنظیمات (Environment Variables)
 
-### Database (SQLite)
-- **7 جدول اصلی**: User, CustomProduct, CustomProductLine, Archive, ...
-- **18 دیتاست Excel**: ورق، لوله، پروفیل، رنگ، لیزر، و 13 تا دیگر
-- **Relationships**: فرگن کی‌ها، واحد‌شناسی‌های منحصربه‌فرد، versioning
-
-### Price Sync Flow ✅ Verified
-```
-Mousavi edits Excel
-    ↓
-save_table() triggers
-    ↓
-recompute_archives_for_dataset_update()
-    ↓
-Find affected BOM lines
-    ↓
-Fetch new prices from dataset
-    ↓
-update_archive_bom_safely() (Atomic SQL)
-    ↓
-Archive updated with new price + version++
-    ↓
-✅ Result: Price synced in real-time
-```
-
-### Safety Features 🔐
-- ✅ **Optimistic Versioning**: Prevents stale writes
-- ✅ **Atomic Transactions**: All-or-nothing updates
-- ✅ **Merge Logic**: Handles concurrent edits
-- ✅ **Retry Mechanism**: 3 retries for conflicts
-- ✅ **Fallback Dataset Read**: Direct Excel price lookup
+| متغیر | مقدار پیش‌فرض | توضیح |
+|------|--------------|-------|
+| `SECRET_KEY` | `CHANGE_ME_IN_PRODUCTION` | کلید نشست/کوکی؛ در Production حتماً تنظیم شود |
+| `DATABASE_URL` | `sqlite:///app.db` | آدرس دیتابیس (SQLAlchemy URI) |
+| `PORT` | `5050` | پورت اجرای برنامه |
+| `FLASK_DEBUG` | `0` | حالت دیباگ Flask (`1` فعال) |
+| `SESSION_COOKIE_SECURE` | `0` | اگر روی HTTPS هستید `1` کنید |
 
 ---
 
-## 📁 توضیح ساختار
+## دیتاست‌های Excel
+
+دیتاست‌های اصلی در `data/` قرار می‌گیرند و به عنوان **منبع قیمت** استفاده می‌شوند (واحد قیمت‌ها: ریال).  
+کلیدها/فایل‌ها در `core/admin_service.py` تعریف شده‌اند؛ نمونه‌ها:
+
+- عملیات: `اکسترود.xlsx`، `دایکست.xlsx`، `ریخته گری.xlsx`، `کششی.xlsx`، `برش لیزر.xlsx`
+- مواد: `ورق.xlsx`، `لوله.xlsx`، `پروفیل.xlsx`، `میلگرد.xlsx`، `رنگ.xlsx`، …
+
+نکته‌ها:
+- هنگام ذخیره از پنل ادمین، به صورت خودکار **Backup** در `data/backups/` ساخته می‌شود.
+- لاگ تغییرات دیتاست‌ها در `logs/admin_log.csv` ثبت می‌شود.
+
+---
+
+## ساختار پوشه‌ها (خلاصه)
 
 ```
 .
-├── app.py                    # Flask entry point
-├── conftest.py              # Pytest configuration
-│
-├── core/                     # Business logic
-│   ├── admin_service.py      # Dataset operations (FILES dict, save_table)
-│   ├── archive_service.py    # Archive recompute + safe updater
-│   ├── custom_product_pricing.py  # Pricing calculations
-│   ├── models.py             # ORM models
-│   ├── db.py                 # SQLAlchemy instance
-│   └── ...
-│
-├── routes/                   # API routes
-│   └── (admin, user, supervisor endpoints)
-│
-├── data/                     # Excel datasets
-│   ├── ورق.xlsx             # Sheet material
-│   ├── لوله.xlsx            # Pipe material
-│   ├── برش لیزر.xlsx        # Laser cut operations
-│   └── (15 more files)
-│
-├── instance/                 # Runtime
-│   └── app.db               # SQLite database
-│
-├── logs/                     # Application logs
-│   └── archive_recompute_debug.log
-│
-├── templates/                # HTML templates
-├── static/                   # CSS, JS, images
-│
-└── Documentation
-    ├── DATABASE_RELATIONSHIPS.html  # Schema with datasets
-    ├── DATABASE_SCHEMA.html
-    └── PRICE_SYNC_VERIFICATION.md
+├── app.py                 # Entry point (Flask)
+├── core/                  # مدل‌ها، سرویس‌ها، موتور قیمت‌گذاری
+├── admin/                 # پنل ادمین
+├── user/                  # پنل کاربر
+├── supervisor/            # پنل سوپروایزر
+├── control/               # کنترل پروژه/تولید
+├── templates/             # قالب‌های HTML
+├── static/                # CSS/JS/Images
+└── data/                  # دیتاست‌ها و فایل‌های اکسل
 ```
 
 ---
 
-## ✨ کلیدی ویژگی‌ها
+## تست و دیباگ
 
-| ویژگی | توضیح |
-|-------|--------|
-| **18 دیتاست Excel** | مصالح و عملیات |
-| **Automatic Price Sync** | تغییرات Excel → Archive |
-| **Optimistic Locking** | Version-based conflict detection |
-| **Atomic Persistence** | SQL-backed updates |
-| **Real-time Recompute** | BOM prices updated instantly |
-| **Comprehensive Logging** | Debug logs in `logs/` |
+- اجرای تست‌ها (در صورت نصب pytest):
+  ```bash
+  pytest -q
+  ```
+- راهنمای تست رفرش قیمت آرشیو: `TESTING_GUIDE_ARCHIVE_PRICES.md`
 
 ---
 
-## 🧹 تمیزی انجام‌شده
+## مستندات همراه
 
-### موضوعات حذف‌شده:
-- ✅ تمام فایل‌های تست قدیمی
-- ✅ Notebook‌های Jupyter غیرضروری
-- ✅ CSV dump فایل‌ها
-- ✅ Database‌های legacy
-- ✅ Build artifacts و cache
-- ✅ Documentation فوق‌العاده
-
-### نتیجه:
-**پروژه تمیز، منظم، و آماده برای Production!** 🎯
+- `DATABASE_SCHEMA.html` و `DATABASE_RELATIONSHIPS.html` برای مشاهده ساختار دیتابیس
+- `PRICE_REFRESH_FIX.md` و `ARCHIVE_PRICE_REFRESH_COMPLETE.md` برای جزئیات سینک/رفرش قیمت
 
 ---
 
-## 📞 Support
+## نکات امنیتی (Production)
 
-برای سوالات در مورد معماری یا API:
-- Check: `DATABASE_RELATIONSHIPS.html` (Power BI-style diagram)
-- Check: `PRICE_SYNC_VERIFICATION.md` (Verified flow)
-- Check: `core/` directory (Business logic)
+- مقدار `SECRET_KEY` را حتماً از محیط (ENV) تنظیم کنید.
+- دیتابیس Production را جداگانه مدیریت کنید و بکاپ‌گیری را جدی بگیرید.
+- اگر روی HTTPS هستید `SESSION_COOKIE_SECURE=1` تنظیم شود.
+
